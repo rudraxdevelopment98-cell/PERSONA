@@ -20,7 +20,21 @@ broken redirects, missing images, and error-boundary text.
 
 ## 2. Simulation result
 
-> _(filled from the latest run — see "Findings" below)_
+Across **5 authenticated personas × ~35 screens each** (~175 page loads): **no crashes,
+no HTTP 500s, no error boundaries, no broken images.** The app is stable in every
+scenario (new, mid-programme, veteran-Pro, Hindi, lapsed).
+
+Findings and disposition:
+
+| Finding | Severity | Status |
+|---|---|---|
+| `/races` returned 404 (no index page; races live inside Friends) | low (dead URL) | **Fixed** — `/races` now redirects to Friends (404s only if the feature is off). |
+| `/pricing` logged a Paddle **sandbox** stylesheet 403 | none | Local/dev only — production uses live Paddle keys. |
+| `/friends` logged a React hydration warning | low | Coincided with dev-server connection resets in the same run (hot-reload artifact); the relative-time code only runs in the tap-opened moment viewer, never during SSR. Monitoring; not reproduced on a clean load. |
+| `/goals`, `/settings/security` nav timeouts | none | Dev-server overload under 5 concurrent crawlers (ERR_CONNECTION_RESET/REFUSED in the same window), not a code issue. |
+| 2× signup retries in the harness | none | Test-harness hydration-timing, not an app bug (signup verified working). |
+
+Net: healthy app; one real (minor) dead-route fixed.
 
 ## 3. Static audit — code professionalism
 
