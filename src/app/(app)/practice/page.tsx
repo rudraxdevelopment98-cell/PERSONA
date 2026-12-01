@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronRight, GitBranch, Layers, Leaf, MessagesSquare, Mic, Sparkles } from "lucide-react";
 import { Card, IconTile, PageHeader } from "@/components/ui";
+import { featureForPath } from "@/lib/domain/features";
+import { hiddenFeatures } from "@/lib/server/features";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Practice" };
@@ -15,11 +17,16 @@ const ITEMS = [
 
 export default async function PracticePage() {
   const t = await getT();
+  const hidden = await hiddenFeatures();
+  const items = ITEMS.filter((i) => {
+    const f = featureForPath(i.href);
+    return !f || !hidden.has(f);
+  });
   return (
     <>
       <PageHeader eyebrow={t("Practice")} title={t("Train your skills")} description={t("Short, focused exercises you can do any time. Each one earns XP and improves your scores.")} />
       <div className="space-y-3">
-        {ITEMS.map((i) => (
+        {items.map((i) => (
           <Link key={i.href} href={i.href} className="block">
             <Card className="flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-raised">
               <IconTile tone={i.tone} size="lg">

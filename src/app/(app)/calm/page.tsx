@@ -1,10 +1,12 @@
 import { PageHeader } from "@/components/ui";
 import { Breathe, Grounding, Sounds, VentAndBurn } from "./calm";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "Calm Corner" };
 
 export default async function CalmPage() {
+  await gateFeature("calm");
   const t = await getT();
   return (
     <>

@@ -7,6 +7,7 @@ import { RACE_KINDS } from "@/lib/domain/social";
 import { SocialError, raceView } from "@/lib/server/social";
 import { RaceJoin } from "./race-join";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ function timeLeft(end: string) {
 }
 
 export default async function RacePage({ params }: { params: Promise<{ id: string }> }) {
+  await gateFeature("races");
   const t = await getT();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

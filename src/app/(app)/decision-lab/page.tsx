@@ -10,10 +10,12 @@ import { getUserState } from "@/lib/server/state";
 import type { DecisionLogRow } from "@/lib/server/types";
 import { DecisionLab } from "./lab";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "Decision Lab" };
 
 export default async function DecisionLabPage() {
+  await gateFeature("decision_lab");
   const t = await getT();
   const { db, user, state } = await getUserState();
   const [plan, used] = await Promise.all([getPlan(user.id), usage(user.id)]);

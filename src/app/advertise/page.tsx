@@ -2,10 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { AdvertiseForm } from "./advertise-form";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata: Metadata = { title: "Advertise", description: "Promote your book, podcast or course to people working on their confidence and communication." };
 
-export default function AdvertisePage() {
+export default async function AdvertisePage() {
+  await gateFeature("sponsors");
   return (
     <div className="min-h-screen bg-bg">
       <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5 sm:px-6">

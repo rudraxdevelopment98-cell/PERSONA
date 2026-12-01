@@ -10,6 +10,7 @@ import { friendState } from "@/lib/server/social";
 import { coverBg } from "@/lib/domain/moments";
 import { DIMENSION_META, type Dimension } from "@/lib/domain/dimensions";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
+  await gateFeature("discover");
   const t = await getT();
   const { user } = await requireUser();
   const { username } = await params;

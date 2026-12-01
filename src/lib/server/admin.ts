@@ -496,6 +496,22 @@ export async function androidSettings(): Promise<{ fingerprints: string[] }> {
   return { fingerprints: r?.value.fingerprints ?? [] };
 }
 
+/** Launch feature flags: the ids of user-facing features currently hidden. */
+export async function featureFlags(): Promise<{ hidden: string[] }> {
+  const { DEFAULT_HIDDEN, isFeatureId } = await import("@/lib/domain/features");
+  const [r] = await q<{ value: { hidden?: string[] } }>("select value from public.app_settings where key = 'feature_flags'");
+  const stored = r?.value.hidden;
+  return { hidden: Array.isArray(stored) ? stored.filter(isFeatureId) : [...DEFAULT_HIDDEN] };
+}
+
+export async function saveFeatureFlags(actor: string, hidden: string[]) {
+  await requireAdmin(actor);
+  const { isFeatureId } = await import("@/lib/domain/features");
+  const clean = [...new Set((hidden ?? []).filter(isFeatureId))];
+  await q("insert into public.app_settings (key, value) values ('feature_flags', $1) on conflict (key) do update set value = excluded.value", [JSON.stringify({ hidden: clean })]);
+  await audit(actor, "features.flags", { label: `${clean.length} hidden` });
+}
+
 /** Extra SHA-256 fingerprints (e.g. Google Play's app-signing key) served in assetlinks.json. */
 export async function saveAndroid(actor: string, raw: string) {
   await requireAdmin(actor);

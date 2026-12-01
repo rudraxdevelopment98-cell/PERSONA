@@ -10,10 +10,12 @@ import { getUserState } from "@/lib/server/state";
 import type { ExerciseRow } from "@/lib/server/types";
 import { CommunicationLab } from "./lab";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "Communication Lab" };
 
 export default async function CommunicationLabPage() {
+  await gateFeature("communication_lab");
   const t = await getT();
   const { db, user, state } = await getUserState();
   const [plan, used] = await Promise.all([getPlan(user.id), usage(user.id)]);

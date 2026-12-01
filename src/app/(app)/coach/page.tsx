@@ -7,10 +7,12 @@ import { PageHeader } from "@/components/ui";
 import { getUserState } from "@/lib/server/state";
 import { CoachChat } from "./chat";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "AI Coach" };
 
 export default async function CoachPage() {
+  await gateFeature("coach");
   const t = await getT();
   const { db, user, state } = await getUserState();
   const [plan, used] = await Promise.all([getPlan(user.id), usage(user.id)]);

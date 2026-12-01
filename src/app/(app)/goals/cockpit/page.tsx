@@ -5,10 +5,12 @@ import { NodeController } from "@/components/node-controller";
 import { PageHeader } from "@/components/ui";
 import { getUserState } from "@/lib/server/state";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "Personality cockpit" };
 
 export default async function CockpitPage() {
+  await gateFeature("cockpit");
   const t = await getT();
   const { state } = await getUserState();
 

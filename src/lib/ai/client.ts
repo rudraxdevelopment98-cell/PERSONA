@@ -499,7 +499,7 @@ async function geminiStructured(p: Provider, system: string, prompt: string, jso
           text += chunk.text ?? "";
           last = chunk as GeminiChunk;
         }
-        console.log(`[ai] ${model} structured: first text ${firstAt ? firstAt - started : -1} ms, total ${Date.now() - started} ms, ${text.length} chars`);
+        if (process.env.NODE_ENV !== "production") console.log(`[ai] ${model} structured: first text ${firstAt ? firstAt - started : -1} ms, total ${Date.now() - started} ms, ${text.length} chars`);
         const um = (last as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } } | null)?.usageMetadata;
         meter(model, um?.promptTokenCount, um ? (um.candidatesTokenCount ?? 0) + (um.thoughtsTokenCount ?? 0) : undefined);
         checkGeminiFinish(last);

@@ -185,3 +185,8 @@ export async function setSponsorRequestAction(requestId: string, status: string)
   if (!uuid.safeParse(requestId).success || !["new", "contacted", "done", "declined"].includes(status)) return { error: "Invalid request." };
   return run((u) => admin.setSponsorRequestStatus(u, requestId, status));
 }
+
+export async function saveFeatureFlagsAction(hidden: string[]) {
+  const list = Array.isArray(hidden) ? hidden.map(String).slice(0, 50) : [];
+  return run((u) => admin.saveFeatureFlags(u, list));
+}

@@ -5,10 +5,12 @@ import { TargetEditor } from "@/components/target-editor";
 import { PageHeader } from "@/components/ui";
 import { getUserState } from "@/lib/server/state";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "My goals" };
 
 export default async function GoalsPage() {
+  await gateFeature("goals");
   const t = await getT();
   const { state } = await getUserState();
 

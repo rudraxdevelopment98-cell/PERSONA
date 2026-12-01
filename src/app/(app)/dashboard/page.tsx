@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, L
 import { BadgeIcon } from "@/components/badge-icon";
 import { BaselineGate } from "@/components/baseline-gate";
 import { SkillsDial } from "@/components/skills-dial";
+import { isFeatureHidden } from "@/lib/server/features";
 import { Card, PageHeader, ProgressRing, cx } from "@/components/ui";
 import { PROGRAMME_LENGTH } from "@/lib/domain/programme";
 import { overallScore } from "@/lib/domain/scoring";
@@ -79,7 +80,7 @@ export default async function Dashboard() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: state.profile.timezone }).format(new Date()));
   const badgeDefs = new Map(ACHIEVEMENTS.map((a) => [a.code, a]));
   const restUsed = stats.restDays.some((d) => state.day - d < REST_WINDOW);
-  const sponsor = await pickSponsor(user.id, "dashboard", { language: state.profile.language, skill: focus.dimension, day: state.today });
+  const sponsor = (await isFeatureHidden("sponsors")) ? null : await pickSponsor(user.id, "dashboard", { language: state.profile.language, skill: focus.dimension, day: state.today });
 
   // Series card: today's episode if built, otherwise a teaser of the next one.
   const lv = latest?.variety ?? null;
@@ -224,13 +225,15 @@ export default async function Dashboard() {
         <div className="mt-5 border-t border-line pt-5">
           <SkillsDial rows={state.skills} />
         </div>
-        <Link href="/goals" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3 transition hover:bg-primary-soft">
-          <span className="flex items-center gap-2.5">
-            <Target className="size-5 text-accent" />
-            <span className="text-sm font-bold text-ink">{t("Set your growth targets")}</span>
-          </span>
-          <ChevronRight className="size-5 text-muted" />
-        </Link>
+        {!(await isFeatureHidden("goals")) && (
+          <Link href="/goals" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3 transition hover:bg-primary-soft">
+            <span className="flex items-center gap-2.5">
+              <Target className="size-5 text-accent" />
+              <span className="text-sm font-bold text-ink">{t("Set your growth targets")}</span>
+            </span>
+            <ChevronRight className="size-5 text-muted" />
+          </Link>
+        )}
       </Card>
 
       {(achievements ?? []).length > 0 && (

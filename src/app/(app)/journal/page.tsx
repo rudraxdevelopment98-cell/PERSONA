@@ -5,12 +5,14 @@ import type { JournalRow } from "@/lib/server/types";
 import { JournalEditor, JournalEntryItem, JournalFilters } from "./journal";
 import { getT } from "@/lib/i18n/server";
 import { LearningSwitch } from "@/components/learning-switch";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "Journal" };
 
 const TYPES = ["reflection", "observation", "decision", "emotion", "lesson"] as const;
 
 export default async function JournalPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string }> }) {
+  await gateFeature("journal");
   const t = await getT();
   const { db, user, state } = await getUserState();
   const { q = "", type = "" } = await searchParams;

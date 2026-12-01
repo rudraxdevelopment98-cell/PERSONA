@@ -5,11 +5,13 @@ import { requireUser } from "@/lib/db/server";
 import { myCircles } from "@/lib/server/social";
 import { NewCircleForm } from "./new-circle-form";
 import { getT } from "@/lib/i18n/server";
+import { gateFeature } from "@/lib/server/features";
 
 export const metadata = { title: "Circles" };
 export const dynamic = "force-dynamic";
 
 export default async function CirclesPage() {
+  await gateFeature("circles");
   const t = await getT();
   const { user } = await requireUser();
   const circles = await myCircles(user.id);
