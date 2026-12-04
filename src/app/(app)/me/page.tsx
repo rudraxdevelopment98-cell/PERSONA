@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ChevronRight, ClipboardList, Fingerprint, Gem, Map, NotebookPen, PenLine, Settings, Trophy, Users } from "lucide-react";
+import { BookOpen, ClipboardList, Fingerprint, Gem, Map, NotebookPen, PenLine, Settings, Trophy, Users } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { Card, IconTile, ProgressBar, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -123,10 +123,9 @@ export default async function MePage() {
       {/* quick links */}
       <div className="grid grid-cols-2 gap-3">
         {[...QUICK, ...(admin ? [{ href: "/admin", label: "Admin", icon: Users, tone: "primary" as const }] : [])].map((l) => (
-          <Link key={l.href} href={l.href} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-strong">
+          <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card">
             <IconTile tone={l.tone} size="sm"><l.icon className="size-4" /></IconTile>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t(l.label)}</span>
-            <ChevronRight className="size-4 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">{t(l.label)}</span>
           </Link>
         ))}
       </div>

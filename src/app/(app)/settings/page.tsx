@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  AtSign, BookOpen, ChevronRight, CircleUserRound, Database, FileText, HeartHandshake,
+  ArrowLeft, AtSign, BookOpen, ChevronRight, CircleUserRound, Database, FileText, HeartHandshake,
   KeyRound, LifeBuoy, type LucideIcon, Palette, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui";
@@ -57,6 +57,7 @@ export default async function SettingsPage() {
 
   return (
     <>
+      <Link href="/me" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="size-4" /> {t("You")}</Link>
       <PageHeader title={t("Settings")} description={t("Your account, profile, AI and privacy.")} />
       <div className="mx-auto max-w-2xl space-y-6">
         {/* Profile header */}
