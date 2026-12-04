@@ -236,6 +236,19 @@ export default async function Dashboard() {
         )}
       </Card>
 
+      {!(await isFeatureHidden("stories")) && (
+        <Link href="/stories" className="group block">
+          <Card className="flex items-center gap-4 p-4 transition group-hover:border-line-strong">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent"><BookOpen className="size-6" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{t("Stories")}</p>
+              <p className="text-sm text-muted">{t("Read real-life stories — or write your own")}</p>
+            </div>
+            <ChevronRight className="size-5 text-muted transition group-hover:translate-x-0.5" />
+          </Card>
+        </Link>
+      )}
+
       {(achievements ?? []).length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between">

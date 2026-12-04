@@ -496,6 +496,16 @@ export async function androidSettings(): Promise<{ fingerprints: string[] }> {
   return { fingerprints: r?.value.fingerprints ?? [] };
 }
 
+/** Take a published story down (moderation). Sets it to 'removed' so it 404s but isn't deleted. */
+export async function removeStory(actor: string, storyId: string, reason: string) {
+  await requireAdmin(actor);
+  const [r] = await q<{ author_id: string; title: string }>(
+    "update public.stories set status = 'removed', removed_at = now(), removed_reason = $2 where id = $1 and status <> 'removed' returning author_id, title",
+    [storyId, reason.slice(0, 200)],
+  );
+  if (r) await audit(actor, "story.remove", { user: r.author_id, label: r.title }, reason);
+}
+
 /** Launch feature flags: the ids of user-facing features currently hidden. */
 export async function featureFlags(): Promise<{ hidden: string[] }> {
   const { DEFAULT_HIDDEN, isFeatureId } = await import("@/lib/domain/features");

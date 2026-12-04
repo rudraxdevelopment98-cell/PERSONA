@@ -98,19 +98,18 @@ Writing, publishing, reading, discovery — proves the content loop, store-safe,
 Per-author **Superfan** subscriptions, **audio** narration (reuse TTS, KuKu-style), creator
 analytics dashboard, leaderboards/badges, automated payouts, recommendations.
 
-## 6. Decisions I need from you (before building Phase 1)
+## 6. Decisions — LOCKED
 
-- **D1 — Start scope:** Build **Phase 1 first** (publish + read + discover, no money), *then*
-  monetize in Phase 2? (Recommended — fastest to something real, store-safe, de-risks payments.)
-  Or attempt a monetized MVP straight away?
-- **D2 — Commission split:** PERSONA's cut of creator revenue. Recommended **30% platform / 70%
-  author** (creator-friendly, competitive). Alternatives: 20/80 (very creator-friendly) or
-  40/60 (more platform margin).
-- **D3 — Premium:** Is reader Premium **bundled into existing Pro** (one subscription unlocks
-  everything), or a **separate** "Stories Premium"? (Bundling is simpler & boosts Pro value;
-  separate maximizes revenue but adds a second sub to manage.)
-- **D4 — Payments rail:** Confirm **Razorpay (Route + X), India-first, web-only** for coins &
-  payouts. (This is the realistic path; Paddle stays for Pro.)
+- **D1 — Start scope:** ✅ **Phase 1 first** (publish + read + discover + moderate, no money),
+  then monetize in Phase 2.
+- **D2 — Commission split:** ✅ **30% platform / 70% author** (applies in Phase 2).
+- **D3 — Premium:** ✅ **Bundle reader Premium into existing Pro** — one subscription unlocks
+  everything (best for the customer, boosts Pro value). No separate "Stories Premium".
+- **D4 — Payments rail:** ⏳ **Deferred to Phase 2.** Important clarification: **Paddle is a
+  Merchant-of-Record — it can _collect_ from readers (coins/Premium) but cannot _pay out_ to
+  creators** (no marketplace/Connect product). So Phase 2 keeps Paddle for collection and adds a
+  **payout rail** (RazorpayX or manual bank transfers in India) purely for creator withdrawals.
+  Nothing to decide now since Phase 1 has no money.
 
 ## 7. Data model sketch (Phase 1)
 

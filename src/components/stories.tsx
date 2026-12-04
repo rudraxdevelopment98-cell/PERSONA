@@ -1,0 +1,128 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { BookOpen, Bookmark, Eye, Heart, UserPlus, UserCheck } from "lucide-react";
+import { coverBg } from "@/lib/domain/moments";
+import { likeStoryAction, saveStoryAction, followAuthorAction } from "@/app/(app)/stories-actions";
+import type { StoryCard as Card } from "@/lib/server/stories";
+import { cx } from "./ui";
+import { haptic } from "./motion";
+import { useT } from "@/lib/i18n/client";
+
+function Avatar({ name, emoji, size = "size-6" }: { name: string; emoji: string | null; size?: string }) {
+  return (
+    <span className={cx("flex shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-extrabold text-ink", size)}>
+      {emoji || name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+export function StoryCover({ cover, className, children }: { cover: string | null; className?: string; children?: React.ReactNode }) {
+  return (
+    <div className={cx("relative flex items-end overflow-hidden", className)} style={{ background: coverBg(cover) }}>
+      {children}
+    </div>
+  );
+}
+
+export function LikeButton({ storyId, liked: liked0, likes: likes0 }: { storyId: string; liked: boolean; likes: number }) {
+  const t = useT();
+  const [liked, setLiked] = useState(liked0);
+  const [likes, setLikes] = useState(likes0);
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      aria-pressed={liked}
+      aria-label={t("Like")}
+      onClick={(e) => { e.preventDefault(); haptic(); setLiked((v) => !v); setLikes((n) => n + (liked ? -1 : 1)); start(async () => { const r = await likeStoryAction(storyId); if (r.data) { setLiked(r.data.liked); setLikes(r.data.likes); } }); }}
+      disabled={pending}
+      className={cx("inline-flex items-center gap-1 text-sm font-semibold transition", liked ? "text-coral" : "text-muted hover:text-ink")}
+    >
+      <Heart className={cx("size-4", liked && "fill-current")} /> {likes}
+    </button>
+  );
+}
+
+export function SaveButton({ storyId, saved: saved0 }: { storyId: string; saved: boolean }) {
+  const t = useT();
+  const [saved, setSaved] = useState(saved0);
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      aria-pressed={saved}
+      aria-label={saved ? t("Saved") : t("Save")}
+      onClick={(e) => { e.preventDefault(); haptic(); setSaved((v) => !v); start(async () => { const r = await saveStoryAction(storyId); if (r.data) setSaved(r.data.saved); }); }}
+      disabled={pending}
+      className={cx("inline-flex items-center gap-1 text-sm font-semibold transition", saved ? "text-accent" : "text-muted hover:text-ink")}
+    >
+      <Bookmark className={cx("size-4", saved && "fill-current")} />
+    </button>
+  );
+}
+
+export function FollowButton({ authorId, following: f0, className }: { authorId: string; following: boolean; className?: string }) {
+  const t = useT();
+  const [f, setF] = useState(f0);
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      onClick={() => { haptic(); setF((v) => !v); start(async () => { const r = await followAuthorAction(authorId); if (r.data) setF(r.data.following); }); }}
+      disabled={pending}
+      className={cx("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition active:scale-95", f ? "bg-primary-soft text-ink" : "bg-accent text-white", className)}
+    >
+      {f ? <><UserCheck className="size-4" /> {t("Following")}</> : <><UserPlus className="size-4" /> {t("Follow")}</>}
+    </button>
+  );
+}
+
+export function StoryCard({ card, canAct = true }: { card: Card; canAct?: boolean }) {
+  const t = useT();
+  return (
+    <Link href={`/stories/${card.id}`} className="group block">
+      <article className="overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-raised">
+        <StoryCover cover={card.cover} className="h-24 p-3">
+          <div className="flex flex-wrap gap-1">
+            {card.kind === "series" && <span className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">{t("Series · {0}", card.parts)}</span>}
+            {card.status === "draft" && <span className="rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold text-white">{t("Draft")}</span>}
+          </div>
+        </StoryCover>
+        <div className="p-3.5">
+          <h3 className="line-clamp-2 font-extrabold leading-snug text-ink">{card.title}</h3>
+          {card.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{card.summary}</p>}
+          <div className="mt-3 flex items-center gap-2">
+            <Avatar name={card.author.name} emoji={card.author.avatar} />
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">{card.author.name}</span>
+            <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
+            {canAct ? (
+              <span onClick={(e) => e.preventDefault()}><LikeButton storyId={card.id} liked={Boolean(card.liked)} likes={card.likes} /></span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs text-muted"><Heart className="size-3.5" /> {card.likes}</span>
+            )}
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+}
+
+export function StoryGrid({ cards, empty }: { cards: Card[]; empty?: React.ReactNode }) {
+  if (!cards.length) return <>{empty}</>;
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {cards.map((c) => <StoryCard key={c.id} card={c} />)}
+    </div>
+  );
+}
+
+export function WriteCta() {
+  const t = useT();
+  return (
+    <Link href="/stories/new" className="flex items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3 text-sm font-bold text-white transition active:scale-[0.99] hover:bg-accent/90">
+      <BookOpen className="size-5" /> {t("Write a story")}
+    </Link>
+  );
+}

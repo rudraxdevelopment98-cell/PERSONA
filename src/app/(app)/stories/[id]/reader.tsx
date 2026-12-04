@@ -1,0 +1,152 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Eye, Flag, Loader2, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
+import { Button, Textarea } from "@/components/ui";
+import { StoryCover, LikeButton, SaveButton, FollowButton } from "@/components/stories";
+import type { StoryFull, Comment } from "@/lib/server/stories";
+import { recordReadAction, commentAction, removeCommentAction, reportStoryAction, publishStoryAction, unpublishStoryAction, deleteStoryAction } from "../../stories-actions";
+import { useT } from "@/lib/i18n/client";
+
+function Avatar({ name, emoji }: { name: string; emoji: string | null }) {
+  return <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-extrabold text-ink">{emoji || name.slice(0, 1).toUpperCase()}</span>;
+}
+
+function Body({ text }: { text: string }) {
+  return <div className="space-y-4 text-[17px] leading-relaxed text-ink">{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{l}{j < p.split("\n").length - 1 && <br />}</span>)}</p>)}</div>;
+}
+
+export function Reader({ story, comments: comments0, canComment }: { story: StoryFull; comments: Comment[]; canComment: boolean }) {
+  const t = useT();
+  const router = useRouter();
+  const [comments, setComments] = useState(comments0);
+  const [text, setText] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [pending, start] = useTransition();
+  const firstPart = story.parts_list[0];
+
+  // count a read once, when a non-author opens a published story
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (recorded.current || story.isAuthor || !firstPart) return;
+    recorded.current = true;
+    recordReadAction(story.id, firstPart.id, 100).catch(() => {});
+  }, [story.id, story.isAuthor, firstPart]);
+
+  const submitComment = () =>
+    start(async () => {
+      const body = text.trim();
+      if (!body) return;
+      const r = await commentAction(story.id, body);
+      if (!r.error) { setText(""); router.refresh(); }
+    });
+
+  const removeC = (id: string) => start(async () => { await removeCommentAction(story.id, id); setComments((c) => c.filter((x) => x.id !== id)); });
+  const report = () => start(async () => { await reportStoryAction(story.id, story.title, "inappropriate"); setReported(true); setMenu(false); });
+
+  return (
+    <article className="pb-10">
+      <StoryCover cover={story.cover} className="-mx-4 h-40 items-end p-4 sm:mx-0 sm:rounded-2xl">
+        <div className="flex flex-wrap items-center gap-2">
+          {story.kind === "series" && <span className="rounded-full bg-black/30 px-2 py-0.5 text-xs font-bold text-white backdrop-blur">{t("Series · {0}", story.parts_list.length)}</span>}
+          {story.status !== "published" && <span className="rounded-full bg-black/40 px-2 py-0.5 text-xs font-bold text-white">{t("Draft")}</span>}
+        </div>
+      </StoryCover>
+
+      <div className="mt-4">
+        <h1 className="text-2xl font-extrabold leading-tight text-ink">{story.title}</h1>
+        {story.summary && <p className="mt-1.5 text-muted">{story.summary}</p>}
+
+        <div className="mt-3 flex items-center gap-2.5">
+          <Avatar name={story.author.name} emoji={story.author.avatar} />
+          <Link href={story.author.username ? `/stories/by/${story.author.username}` : "#"} className="min-w-0 flex-1">
+            <p className="truncate font-bold text-ink">{story.author.name}</p>
+            {story.author.username && <p className="truncate text-xs text-muted">@{story.author.username}</p>}
+          </Link>
+          {story.isAuthor ? (
+            <Link href={`/stories/${story.id}/edit`} className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3.5 py-1.5 text-sm font-bold text-ink"><Pencil className="size-4" /> {t("Edit")}</Link>
+          ) : (
+            <FollowButton authorId={story.author.id} following={story.following} />
+          )}
+        </div>
+
+        {story.tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {story.tags.map((tag) => <Link key={tag} href={`/stories?tab=foryou&q=${encodeURIComponent(tag)}`} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink">#{tag}</Link>)}
+          </div>
+        )}
+
+        {/* author publish controls */}
+        {story.isAuthor && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3">
+            {story.status === "published" ? (
+              <Button variant="secondary" onClick={() => start(async () => { await unpublishStoryAction(story.id); router.refresh(); })} disabled={pending}>{t("Unpublish")}</Button>
+            ) : (
+              <Button onClick={() => start(async () => { const r = await publishStoryAction(story.id); if (!r.error) router.refresh(); })} disabled={pending}>{t("Publish")}</Button>
+            )}
+            <button type="button" onClick={() => { if (confirm(t("Delete this story? This can't be undone."))) start(async () => { await deleteStoryAction(story.id); router.push("/stories?tab=mine"); }); }} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-danger"><Trash2 className="size-4" /> {t("Delete")}</button>
+          </div>
+        )}
+      </div>
+
+      {/* parts */}
+      <div className="mt-6 space-y-8">
+        {story.parts_list.map((p, i) => (
+          <section key={p.id}>
+            {(story.kind === "series" || story.parts_list.length > 1) && <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{p.title || t("Part {0}", i + 1)}</h2>}
+            <Body text={p.body} />
+          </section>
+        ))}
+        {story.parts_list.length === 0 && <p className="text-muted">{t("This story has no parts yet.")}</p>}
+      </div>
+
+      {/* engagement bar */}
+      {story.status === "published" && (
+        <div className="mt-8 flex items-center gap-4 border-y border-line py-3">
+          <LikeButton storyId={story.id} liked={Boolean(story.liked)} likes={story.likes} />
+          <SaveButton storyId={story.id} saved={Boolean(story.saved)} />
+          <span className="inline-flex items-center gap-1 text-sm text-muted"><Eye className="size-4" /> {story.reads}</span>
+          {!story.isAuthor && (
+            <div className="relative ml-auto">
+              <button type="button" aria-label={t("More")} onClick={() => setMenu((v) => !v)} className="rounded-full p-1.5 text-muted hover:bg-primary-soft"><MoreHorizontal className="size-5" /></button>
+              {menu && (
+                <div className="absolute right-0 top-9 z-10 w-40 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+                  <button type="button" onClick={report} disabled={reported} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-semibold text-ink hover:bg-primary-soft disabled:text-muted"><Flag className="size-4" /> {reported ? t("Reported") : t("Report")}</button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* comments */}
+      {story.status === "published" && (
+        <section className="mt-6">
+          <h2 className="mb-3 font-bold text-ink">{t("Comments ({0})", comments.length)}</h2>
+          {canComment && (
+            <div className="mb-4 flex items-start gap-2">
+              <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder={t("Add a kind comment…")} className="min-h-12" />
+              <Button onClick={submitComment} disabled={pending || !text.trim()} aria-label={t("Post")}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}</Button>
+            </div>
+          )}
+          <ul className="space-y-3">
+            {comments.map((c) => (
+              <li key={c.id} className="flex items-start gap-2.5">
+                <Avatar name={c.author.name} emoji={c.author.avatar} />
+                <div className="min-w-0 flex-1 rounded-2xl bg-primary-soft/60 px-3.5 py-2.5">
+                  <p className="text-sm font-bold text-ink">{c.author.name}</p>
+                  <p className="whitespace-pre-wrap break-words text-sm text-ink">{c.body}</p>
+                </div>
+                {(c.mine || story.isAuthor) && <button type="button" onClick={() => removeC(c.id)} aria-label={t("Remove")} className="mt-1 text-muted hover:text-danger"><Trash2 className="size-4" /></button>}
+              </li>
+            ))}
+            {comments.length === 0 && <li className="text-sm text-muted">{t("No comments yet. Be the first.")}</li>}
+          </ul>
+        </section>
+      )}
+    </article>
+  );
+}
