@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookOpen, ClipboardList, Fingerprint, Gem, Map, NotebookPen, PenLine, Settings, Trophy, Users } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
-import { Card, IconTile, ProgressBar, cx } from "@/components/ui";
+import { IconTile, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
 import { getUserState } from "@/lib/server/state";
 import { getProfileCard } from "@/lib/server/moments";
@@ -11,7 +11,7 @@ import { authorStories } from "@/lib/server/stories";
 import { isFeatureHidden } from "@/lib/server/features";
 import { FaceAvatar } from "@/components/moments";
 import { StoryGrid } from "@/components/stories";
-import { coverBg } from "@/lib/domain/moments";
+import { ProfileActions } from "@/components/profile-actions";
 import { AnimatedNumber } from "@/components/motion";
 import { getT } from "@/lib/i18n/server";
 
@@ -48,82 +48,70 @@ export default async function MePage() {
 
   return (
     <>
-      {/* profile header */}
-      <Card className="mb-5 overflow-hidden">
-        <div className="relative h-20" style={{ background: coverBg(card.cover) }}>
-          <Link href="/settings" aria-label={t("Settings")} className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur transition hover:bg-black/40">
-            <Settings className="size-5" />
-          </Link>
+      {/* header: name + settings */}
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-extrabold leading-tight">{name}</h1>
+          <p className="truncate text-sm text-muted">{disc.username ? `@${disc.username}` : t("Level {0} · {1}", level.level, t(level.name))}</p>
         </div>
-        <div className="p-5 pt-0">
-          <div className="flex items-end gap-4">
-            <Link href="/friends/profile" aria-label={t("Edit profile card")} className="-mt-9 shrink-0 rounded-full bg-surface p-1">
-              <FaceAvatar name={name} emoji={card.avatar_emoji} cover={card.cover} size="lg" />
+        <Link href="/settings" aria-label={t("Settings")} className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-primary-soft hover:text-ink">
+          <Settings className="size-6" />
+        </Link>
+      </div>
+
+      {/* avatar + stats (Instagram-style) */}
+      <div className="mb-4 flex items-center gap-4">
+        <FaceAvatar name={name} emoji={card.avatar_emoji} cover={card.cover} size="xl" />
+        <div className="grid flex-1 grid-cols-4">
+          {STATS.map((s) => (
+            <Link key={s.label} href={s.href} className="flex flex-col items-center rounded-lg py-1 transition hover:bg-bg">
+              <span className="text-lg font-extrabold tabular-nums"><AnimatedNumber value={s.value} /></span>
+              <span className="text-[11px] font-medium text-muted">{t(s.label)}</span>
             </Link>
-            <div className="min-w-0 pt-2">
-              <p className="truncate text-xl font-extrabold">{name}</p>
-              <p className="truncate text-sm text-muted">{disc.username ? `@${disc.username}` : t("Level {0} · {1}", level.level, t(level.name))}</p>
-            </div>
-            <Link href="/friends/profile" className="mb-1 ml-auto shrink-0 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-bold text-ink">{t("Edit")}</Link>
-          </div>
-          {card.bio && <p className="mt-3 text-sm">{card.bio}</p>}
-
-          {/* follow graph */}
-          <div className="mt-4 grid grid-cols-4 overflow-hidden rounded-2xl border border-line">
-            {STATS.map((s, i) => (
-              <Link key={s.label} href={s.href} className={cx("flex flex-col items-center py-2.5 transition hover:bg-bg", i > 0 && "border-l border-line")}>
-                <span className="text-lg font-extrabold tabular-nums"><AnimatedNumber value={s.value} /></span>
-                <span className="text-[11px] font-semibold text-muted">{t(s.label)}</span>
-              </Link>
-            ))}
-          </div>
+          ))}
         </div>
-      </Card>
+      </div>
 
-      {/* your stories / books */}
+      {/* bio */}
+      {card.bio && <p className="mb-4 whitespace-pre-line text-sm leading-relaxed">{card.bio}</p>}
+
+      {/* edit / share */}
+      <ProfileActions username={disc.username} />
+
+      {/* slim level */}
+      <Link href="/achievements" className="mb-6 block">
+        <div className="mb-1 flex items-center justify-between text-xs">
+          <span className="font-semibold text-ink">{t("Level {0}", level.level)} · <span className="text-muted">{stats.xp} {t("XP")}</span></span>
+          <span className="inline-flex items-center gap-2 text-muted">
+            {stats.streak > 0 && <span className="font-semibold text-sun">🔥 {stats.streak}</span>}
+            <span>{level.toNext} {t("XP to level")} {level.level + 1}</span>
+          </span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-primary-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${level.progress}%` }} /></div>
+      </Link>
+
+      {/* stories */}
       {!storiesHidden && (
-        <section className="mb-5">
-          <div className="mb-2 flex items-center justify-between">
+        <section className="mb-6">
+          <div className="mb-2.5 flex items-center justify-between">
             <h2 className="font-bold">{t("Your stories")}</h2>
             <Link href="/stories?tab=mine" className="inline-flex items-center gap-1 text-sm font-semibold text-primary"><PenLine className="size-4" /> {t("Write")}</Link>
           </div>
           {myStories.length > 0 ? (
             <StoryGrid cards={myStories} />
           ) : (
-            <Link href="/stories/new" className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-4 text-sm text-muted hover:border-accent/50">
+            <Link href="/stories/new" className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-4 text-sm text-muted transition hover:border-accent/50">
               <BookOpen className="size-5 text-accent" /> {t("Publish your first story — others can read, follow and support you.")}
             </Link>
           )}
         </section>
       )}
 
-      {/* level / streak */}
-      <Card className="mb-5 p-5">
-        <div className="grid grid-cols-3 text-center">
-          {[
-            { v: stats.xp, l: "XP", flame: false },
-            { v: stats.streak, l: "Day streak", flame: stats.streak > 0 },
-            { v: stats.sessionsCompleted, l: "Sessions", flame: false },
-          ].map((s) => (
-            <div key={s.l}>
-              <p className="text-xl font-extrabold tabular-nums">{s.flame && <span className="flame mr-0.5 inline-block">🔥</span>}<AnimatedNumber value={s.v} /></p>
-              <p className="text-xs text-muted">{t(s.l)}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4">
-          <div className="mb-1 flex justify-between text-xs text-muted">
-            <span>{t("Level {0}", level.level)}</span>
-            <span>{level.toNext}{" "}{t("XP to level")}{" "}{level.level + 1}</span>
-          </div>
-          <ProgressBar value={level.progress} tone="accent" />
-        </div>
-      </Card>
-
       {/* quick links */}
+      <h2 className="mb-2.5 font-bold">{t("More")}</h2>
       <div className="grid grid-cols-2 gap-3">
         {[...QUICK, ...(admin ? [{ href: "/admin", label: "Admin", icon: Users, tone: "primary" as const }] : [])].map((l) => (
-          <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card">
+          <Link key={l.href} href={l.href} className={cx("flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:shadow-card")}>
             <IconTile tone={l.tone} size="sm"><l.icon className="size-4" /></IconTile>
             <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">{t(l.label)}</span>
           </Link>
@@ -131,7 +119,7 @@ export default async function MePage() {
       </div>
 
       <form action="/auth/signout" method="post" className="mt-4">
-        <button className="w-full rounded-2xl border border-line py-3 text-sm font-semibold text-danger transition hover:bg-bg">{t("Sign out")}</button>
+        <button className="w-full rounded-2xl py-3 text-sm font-semibold text-danger transition hover:bg-bg">{t("Sign out")}</button>
       </form>
     </>
   );
