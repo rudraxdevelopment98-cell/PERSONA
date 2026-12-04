@@ -3,6 +3,8 @@ import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, L
 import { BadgeIcon } from "@/components/badge-icon";
 import { BaselineGate } from "@/components/baseline-gate";
 import { SkillsDial } from "@/components/skills-dial";
+import { StoryCard } from "@/components/stories";
+import { discover } from "@/lib/server/stories";
 import { isFeatureHidden } from "@/lib/server/features";
 import { Card, PageHeader, ProgressRing, cx } from "@/components/ui";
 import { PROGRAMME_LENGTH } from "@/lib/domain/programme";
@@ -81,6 +83,8 @@ export default async function Dashboard() {
   const badgeDefs = new Map(ACHIEVEMENTS.map((a) => [a.code, a]));
   const restUsed = stats.restDays.some((d) => state.day - d < REST_WINDOW);
   const sponsor = (await isFeatureHidden("sponsors")) ? null : await pickSponsor(user.id, "dashboard", { language: state.profile.language, skill: focus.dimension, day: state.today });
+  const storiesHidden = await isFeatureHidden("stories");
+  const publicStories = storiesHidden ? [] : await discover(user.id, { tab: "trending", limit: 4 }).catch(() => []);
 
   // Series card: today's episode if built, otherwise a teaser of the next one.
   const lv = latest?.variety ?? null;
@@ -236,17 +240,22 @@ export default async function Dashboard() {
         )}
       </Card>
 
-      {!(await isFeatureHidden("stories")) && (
-        <Link href="/stories" className="group block">
-          <Card className="flex items-center gap-4 p-4 transition group-hover:border-line-strong">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent"><BookOpen className="size-6" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">{t("Stories")}</p>
-              <p className="text-sm text-muted">{t("Read real-life stories — or write your own")}</p>
+      {!storiesHidden && (
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-bold">{t("From PERSONA Stories")}</h2>
+            <Link href="/stories" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">{t("See all")} <ChevronRight className="size-4" /></Link>
+          </div>
+          {publicStories.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {publicStories.map((c) => <StoryCard key={c.id} card={c} />)}
             </div>
-            <ChevronRight className="size-5 text-muted transition group-hover:translate-x-0.5" />
-          </Card>
-        </Link>
+          ) : (
+            <Link href="/stories/new" className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-4 text-sm text-muted hover:border-accent/50">
+              <BookOpen className="size-5 text-accent" /> {t("Read real-life stories — or write your own")}
+            </Link>
+          )}
+        </section>
       )}
 
       {(achievements ?? []).length > 0 && (
