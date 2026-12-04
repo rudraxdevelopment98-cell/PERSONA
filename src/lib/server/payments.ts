@@ -104,6 +104,19 @@ export async function handleEvent(event: { event_id: string; event_type: string;
     JSON.stringify(event),
   ]);
   if (!ins.rowCount) return false;
+
+  // Coin-pack purchase (one-time). custom_data carries { user_id, coins } set at checkout.
+  if (event.event_type === "transaction.completed") {
+    const tr = event.data as { custom_data?: { user_id?: string; coins?: string | number } };
+    const uid = tr.custom_data?.user_id;
+    const coins = Math.round(Number(tr.custom_data?.coins));
+    if (uid && Number.isFinite(coins) && coins > 0) {
+      const { grantCoins } = await import("./coins");
+      await grantCoins(uid, coins, "purchase", `paddle:${event.event_id}`).catch(() => {});
+    }
+    return true;
+  }
+
   if (!event.event_type.startsWith("subscription.")) return true;
 
   const sub = event.data as PaddleSub;
@@ -130,6 +143,12 @@ export async function handleEvent(event: { event_id: string; event_type: string;
 }
 
 /** A link to Paddle's customer portal (manage card, cancel, invoices). Needs the API key. */
+/** Paddle one-time price IDs per coin pack, set by an admin (app_settings 'coin_packs'). */
+export async function coinPriceIds(): Promise<Record<string, string>> {
+  const [r] = await q<{ value: Record<string, string> }>("select value from public.app_settings where key = 'coin_packs'");
+  return r?.value ?? {};
+}
+
 export async function portalUrl(userId: string): Promise<string | null> {
   const s = await stored();
   const [sub] = await q<{ provider_customer_id: string | null; provider_subscription_id: string | null }>(

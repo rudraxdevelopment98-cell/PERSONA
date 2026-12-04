@@ -506,6 +506,43 @@ export async function removeStory(actor: string, storyId: string, reason: string
   if (r) await audit(actor, "story.remove", { user: r.author_id, label: r.title }, reason);
 }
 
+/** Credit coins to a user by email (support tool / testing). */
+export async function adminGrantCoins(actor: string, email: string, coins: number) {
+  await requireAdmin(actor);
+  const n = Math.round(Number(coins));
+  if (!Number.isFinite(n) || n <= 0 || n > 100000) throw new AdminError("Enter 1–100000 coins.");
+  const [u] = await q<{ id: string }>('select id from "user" where lower(email) = lower($1)', [email.trim()]);
+  if (!u) throw new AdminError("No account with that email.");
+  const { grantCoins } = await import("./coins");
+  await grantCoins(u.id, n, "grant", `admingrant:${u.id}:${Date.now()}`);
+  await audit(actor, "coins.grant", { user: u.id, label: `${n} coins` });
+}
+
+/** Paddle one-time price IDs per coin pack (so the buy-coins sheet can open checkout). */
+export async function saveCoinPacks(actor: string, map: Record<string, string>) {
+  await requireAdmin(actor);
+  const { COIN_PACKS } = await import("@/lib/domain/coins");
+  const clean: Record<string, string> = {};
+  for (const p of COIN_PACKS) {
+    const v = String(map?.[p.id] ?? "").trim();
+    if (v) clean[p.id] = v.slice(0, 120);
+  }
+  await q("insert into public.app_settings (key, value) values ('coin_packs', $1) on conflict (key) do update set value = excluded.value", [JSON.stringify(clean)]);
+  await audit(actor, "coins.packs", { label: `${Object.keys(clean).length} price ids` });
+}
+
+export async function adminDecidePayout(actor: string, payoutId: string, decision: "paid" | "rejected", note: string) {
+  await requireAdmin(actor);
+  const { decidePayout } = await import("./coins");
+  await decidePayout(payoutId, decision, actor, note);
+  await audit(actor, `payout.${decision}`, { label: payoutId }, note);
+}
+
+export async function adminPayouts() {
+  const { listPayouts } = await import("./coins");
+  return listPayouts("requested");
+}
+
 /** Launch feature flags: the ids of user-facing features currently hidden. */
 export async function featureFlags(): Promise<{ hidden: string[] }> {
   const { DEFAULT_HIDDEN, isFeatureId } = await import("@/lib/domain/features");

@@ -140,6 +140,7 @@ const TABS = [
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/plans", label: "Plans" },
   { href: "/admin/features", label: "Features" },
+  { href: "/admin/payouts", label: "Creators" },
   { href: "/admin/ai", label: "AI & costs" },
   { href: "/admin/errors", label: "Errors" },
   { href: "/admin/sponsors", label: "Sponsors" },

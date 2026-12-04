@@ -45,7 +45,7 @@ export async function updateStoryAction(storyId: string, input: unknown) {
 }
 
 export async function savePartAction(storyId: string, input: unknown) {
-  const s = z.object({ id: z.string().optional(), title: z.string().optional(), body: z.string() }).safeParse(input);
+  const s = z.object({ id: z.string().optional(), title: z.string().optional(), body: z.string(), isLocked: z.boolean().optional() }).safeParse(input);
   if (!s.success) return { error: "Write something first." };
   return wrap(async (u) => { const id = await stories.savePart(u.id, storyId, s.data); revalidatePath(`/stories/${storyId}`); return { id }; });
 }

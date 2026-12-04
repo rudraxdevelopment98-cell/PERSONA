@@ -28,7 +28,7 @@ export default async function EditStoryPage({ params }: { params: Promise<{ id: 
     language: story.language,
     tags: story.tags,
     kind: story.kind,
-    parts: story.parts_list.map((p) => ({ id: p.id, title: p.title ?? "", body: p.body })),
+    parts: story.parts_list.map((p) => ({ id: p.id, title: p.title ?? "", body: p.body, isLocked: p.isLocked })),
   };
 
   return (

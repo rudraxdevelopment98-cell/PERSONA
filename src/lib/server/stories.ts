@@ -83,26 +83,32 @@ export async function updateStory(authorId: string, storyId: string, data: { tit
   );
 }
 
-/** Insert or update a part. If id is given it must belong to the author's story. */
-export async function savePart(authorId: string, storyId: string, part: { id?: string; idx?: number; title?: string; body: string }): Promise<string> {
+/** Insert or update a part. If id is given it must belong to the author's story.
+ *  Parts can be locked (premium) except the first — the first part is always a free teaser. */
+export async function savePart(authorId: string, storyId: string, part: { id?: string; idx?: number; title?: string; body: string; isLocked?: boolean }): Promise<string> {
   const own = await q("select 1 from public.stories where id = $1 and author_id = $2", [storyId, authorId]);
   if (!own.length) throw new StoryError("Story not found.");
   const body = clamp(part.body, BODY_MAX);
   if (!body) throw new StoryError("Write something first.");
   const title = clamp(part.title, TITLE_MAX) || null;
   if (part.id) {
+    // the first part (lowest idx) can never be locked
+    const [cur] = await q<{ idx: number }>("select idx from public.story_parts where id = $1 and story_id = $2", [part.id, storyId]);
+    const [{ min }] = await q<{ min: number }>("select coalesce(min(idx), 1) as min from public.story_parts where story_id = $1", [storyId]);
+    const locked = Boolean(part.isLocked) && cur != null && cur.idx > min;
     const [r] = await q<{ id: string }>(
-      "update public.story_parts set title = $3, body = $4, updated_at = now() where id = $1 and story_id = $2 returning id",
-      [part.id, storyId, title, body],
+      "update public.story_parts set title = $3, body = $4, is_locked = $5, updated_at = now() where id = $1 and story_id = $2 returning id",
+      [part.id, storyId, title, body, locked],
     );
     if (!r) throw new StoryError("Part not found.");
     await q("update public.stories set updated_at = now() where id = $1", [storyId]);
     return r.id;
   }
   const [{ next }] = await q<{ next: number }>("select coalesce(max(idx), 0) + 1 as next from public.story_parts where story_id = $1", [storyId]);
+  const locked = Boolean(part.isLocked) && next > 1;
   const [r] = await q<{ id: string }>(
-    "insert into public.story_parts (story_id, idx, title, body, status, published_at) values ($1,$2,$3,$4,'published', now()) returning id",
-    [storyId, next, title, body],
+    "insert into public.story_parts (story_id, idx, title, body, status, is_locked, published_at) values ($1,$2,$3,$4,'published',$5, now()) returning id",
+    [storyId, next, title, body, locked],
   );
   await q("update public.stories set updated_at = now() where id = $1", [storyId]);
   return r.id;

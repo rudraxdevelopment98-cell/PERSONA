@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Plus, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { Check, Loader2, Lock, Plus, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { Button, Input, Select, Textarea, cx } from "@/components/ui";
 import { COVERS } from "@/lib/domain/moments";
 import { LANGUAGES } from "@/lib/domain/languages";
@@ -10,7 +10,7 @@ import { StoryCover } from "@/components/stories";
 import { createStoryAction, updateStoryAction, savePartAction, deletePartAction, publishStoryAction, assistAction } from "../stories-actions";
 import { useT } from "@/lib/i18n/client";
 
-type Part = { id?: string; title: string; body: string };
+type Part = { id?: string; title: string; body: string; isLocked?: boolean };
 type Initial = { id: string; title: string; summary: string; cover: string | null; language: string; tags: string[]; kind: "story" | "series"; parts: Part[] } | null;
 
 export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; defaultLanguage: string }) {
@@ -93,7 +93,7 @@ export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; de
     const next = [...parts];
     for (let i = 0; i < next.length; i++) {
       if (!next[i].body.trim()) continue;
-      const r = await savePartAction(id, { id: next[i].id, title: next[i].title || undefined, body: next[i].body });
+      const r = await savePartAction(id, { id: next[i].id, title: next[i].title || undefined, body: next[i].body, isLocked: Boolean(next[i].isLocked) });
       if (r.error || !r.data) { setError(r.error ?? t("Could not save.")); return null; }
       next[i] = { ...next[i], id: r.data.id };
     }
@@ -207,6 +207,11 @@ export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; de
             <button type="button" onClick={() => polishPart(i)} disabled={busy === `polish-${i}` || !p.body.trim()} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-bold text-ink disabled:opacity-50">
               {busy === `polish-${i}` ? <Loader2 className="size-3.5 animate-spin" /> : <Wand2 className="size-3.5 text-accent" />} {t("Polish")}
             </button>
+            {i > 0 && (
+              <button type="button" onClick={() => setPart(i, { isLocked: !p.isLocked })} className={cx("inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition", p.isLocked ? "border-accent bg-accent-soft text-accent" : "border-line text-muted")}>
+                <Lock className="size-3.5" /> {p.isLocked ? t("Premium · locked") : t("Make premium")}
+              </button>
+            )}
             <span className="ml-auto text-xs text-muted">{p.body.length}</span>
           </div>
         </section>

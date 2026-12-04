@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { BookOpen, PenLine, Search } from "lucide-react";
+import { BookOpen, Coins, PenLine, Search } from "lucide-react";
 import { EmptyState, PageHeader, cx } from "@/components/ui";
 import { StoryGrid, WriteCta } from "@/components/stories";
 import { gateFeature } from "@/lib/server/features";
 import { requireUser } from "@/lib/db/server";
 import { discover, myStories, savedStories } from "@/lib/server/stories";
+import { getWallet } from "@/lib/server/coins";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Stories" };
@@ -25,6 +26,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
   const tab = TABS.some((x) => x.id === sp.tab) ? sp.tab! : "foryou";
   const q = (sp.q ?? "").trim().slice(0, 60);
 
+  const wallet = await getWallet(user.id);
   let cards;
   if (tab === "mine") cards = await myStories(user.id);
   else if (tab === "saved") cards = await savedStories(user.id);
@@ -36,7 +38,12 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title={t("Stories")}
         description={t("Real moments, written by people like you. Read, follow and write your own.")}
-        action={<Link href="/stories/new" className="hidden items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-bold text-white sm:inline-flex"><PenLine className="size-4" /> {t("Write")}</Link>}
+        action={
+          <div className="flex items-center gap-2">
+            <Link href="/stories/wallet" className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-2 text-sm font-bold text-ink"><Coins className="size-4 text-accent" /> {wallet.coins}</Link>
+            <Link href="/stories/new" className="hidden items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-bold text-white sm:inline-flex"><PenLine className="size-4" /> {t("Write")}</Link>
+          </div>
+        }
       />
 
       {/* search */}

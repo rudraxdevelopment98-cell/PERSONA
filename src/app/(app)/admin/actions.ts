@@ -190,3 +190,16 @@ export async function saveFeatureFlagsAction(hidden: string[]) {
   const list = Array.isArray(hidden) ? hidden.map(String).slice(0, 50) : [];
   return run((u) => admin.saveFeatureFlags(u, list));
 }
+
+export async function adminGrantCoinsAction(email: string, coins: number) {
+  return run((u) => admin.adminGrantCoins(u, String(email), Number(coins)));
+}
+
+export async function saveCoinPacksAction(map: Record<string, string>) {
+  return run((u) => admin.saveCoinPacks(u, map || {}));
+}
+
+export async function decidePayoutAction(payoutId: string, decision: "paid" | "rejected", note: string) {
+  if (!uuid.safeParse(payoutId).success || !["paid", "rejected"].includes(decision)) return { error: "Invalid request." };
+  return run((u) => admin.adminDecidePayout(u, payoutId, decision as "paid" | "rejected", String(note || "")));
+}
