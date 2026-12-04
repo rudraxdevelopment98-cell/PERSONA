@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Dumbbell, Flame, Gem, Home, LogOut, Play, ShieldCheck, Users } from "lucide-react";
+import { Bell, Dumbbell, Flame, Gem, LogOut, Play, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { Logo } from "./logo";
 import { LanguageMenu } from "./language-menu";
 import type { Language } from "@/lib/ai/prompts";
@@ -13,11 +13,11 @@ export type NavStats = { level: number; levelName: string; progress: number; toN
 
 /** The five places in the app. Everything else lives one tap inside one of them. */
 const TABS = [
-  { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/welcome"] },
-  { href: "/practice", label: "Practice", icon: Dumbbell, match: ["/practice", "/decision-lab", "/communication-lab", "/coach", "/calm"] },
+  { href: "/friends", label: "Social", icon: Users, match: ["/friends", "/circles", "/races", "/u", "/stories"] },
+  { href: "/progress", label: "Progress", icon: TrendingUp, match: ["/progress", "/goals"] },
   { href: "/today", label: "Today", icon: Play, match: ["/today"], hero: true },
-  { href: "/friends", label: "Friends", icon: Users, match: ["/friends", "/circles", "/races"] },
-  { href: "/me", label: "Me", icon: null, match: ["/me", "/progress", "/achievements", "/journal", "/programme", "/assessment", "/settings"] },
+  { href: "/practice", label: "Practice", icon: Dumbbell, match: ["/practice", "/decision-lab", "/communication-lab", "/coach", "/calm"] },
+  { href: "/me", label: "You", icon: null, match: ["/me", "/dashboard", "/welcome", "/achievements", "/journal", "/programme", "/assessment", "/settings"] },
 ] as const;
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);

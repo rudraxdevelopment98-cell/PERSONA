@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ShareProgress } from "@/components/share-progress";
 import { InstallApp } from "@/components/install-app";
-import { BookOpen, ChevronRight, ClipboardList, Fingerprint, Gem, LineChart, LogOut, Map, NotebookPen, Settings, ShieldCheck, Trophy } from "lucide-react";
+import { BookOpen, ChevronRight, ClipboardList, Fingerprint, Gem, Home, LogOut, Map, NotebookPen, Settings, ShieldCheck, Trophy, Users } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { Card, IconTile, ProgressBar } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -15,10 +15,11 @@ import { getT } from "@/lib/i18n/server";
 export const metadata = { title: "Me" };
 
 const LINKS = [
-  { href: "/me/persona", label: "My persona (private)", icon: Fingerprint, tone: "primary" as const },
-  { href: "/progress", label: "Progress", icon: LineChart, tone: "accent" as const },
+  { href: "/dashboard", label: "Home", icon: Home, tone: "primary" as const },
+  { href: "/friends", label: "Friends", icon: Users, tone: "accent" as const },
   { href: "/achievements", label: "Achievements", icon: Trophy, tone: "sun" as const },
   { href: "/journal", label: "Journal", icon: NotebookPen, tone: "sky" as const },
+  { href: "/me/persona", label: "My persona (private)", icon: Fingerprint, tone: "primary" as const },
   { href: "/programme", label: "90-day plan", icon: Map, tone: "primary" as const },
   { href: "/assessment", label: "Assessment & profile", icon: ClipboardList, tone: "coral" as const },
   { href: "/guide", label: "Guide: how it works", icon: BookOpen, tone: "accent" as const },
