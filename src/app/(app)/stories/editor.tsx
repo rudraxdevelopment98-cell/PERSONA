@@ -185,8 +185,8 @@ export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; de
       </section>
 
       {/* preview cover */}
-      <StoryCover cover={cover} className="h-24 items-end rounded-2xl p-3">
-        <span className="line-clamp-1 text-lg font-extrabold text-white drop-shadow">{title || t("Your story")}</span>
+      <StoryCover cover={cover} className="h-20 items-center rounded-2xl p-4">
+        <span className="line-clamp-1 text-lg font-extrabold text-ink">{title || t("Your story")}</span>
       </StoryCover>
 
       {/* parts */}

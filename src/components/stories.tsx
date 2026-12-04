@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { BookOpen, Bookmark, Eye, Heart, UserPlus, UserCheck } from "lucide-react";
-import { coverBg } from "@/lib/domain/moments";
+import { coverAccent } from "@/lib/domain/moments";
 import { likeStoryAction, saveStoryAction, followAuthorAction } from "@/app/(app)/stories-actions";
 import type { StoryCard as Card } from "@/lib/server/stories";
 import { cx } from "./ui";
@@ -18,9 +18,10 @@ function Avatar({ name, emoji, size = "size-6" }: { name: string; emoji: string 
   );
 }
 
+/** A light, bordered surface with a coloured left accent (no heavy fills). */
 export function StoryCover({ cover, className, children }: { cover: string | null; className?: string; children?: React.ReactNode }) {
   return (
-    <div className={cx("relative flex items-end overflow-hidden", className)} style={{ background: coverBg(cover) }}>
+    <div className={cx("relative flex items-end overflow-hidden rounded-2xl border border-line bg-surface", className)} style={{ borderLeftWidth: 5, borderLeftColor: coverAccent(cover) }}>
       {children}
     </div>
   );
@@ -72,7 +73,7 @@ export function FollowButton({ authorId, following: f0, className }: { authorId:
       type="button"
       onClick={() => { haptic(); setF((v) => !v); start(async () => { const r = await followAuthorAction(authorId); if (r.data) setF(r.data.following); }); }}
       disabled={pending}
-      className={cx("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition active:scale-95", f ? "bg-primary-soft text-ink" : "bg-accent text-white", className)}
+      className={cx("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition active:scale-95", f ? "bg-primary-soft text-ink" : "border-2 border-accent text-accent hover:bg-accent-soft", className)}
     >
       {f ? <><UserCheck className="size-4" /> {t("Following")}</> : <><UserPlus className="size-4" /> {t("Follow")}</>}
     </button>
@@ -81,28 +82,27 @@ export function FollowButton({ authorId, following: f0, className }: { authorId:
 
 export function StoryCard({ card, canAct = true }: { card: Card; canAct?: boolean }) {
   const t = useT();
+  const accent = coverAccent(card.cover);
   return (
     <Link href={`/stories/${card.id}`} className="group block">
-      <article className="overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-raised">
-        <StoryCover cover={card.cover} className="h-24 p-3">
-          <div className="flex flex-wrap gap-1">
-            {card.kind === "series" && <span className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">{t("Series · {0}", card.parts)}</span>}
-            {card.status === "draft" && <span className="rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold text-white">{t("Draft")}</span>}
+      <article className="rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-card" style={{ borderLeftWidth: 4, borderLeftColor: accent }}>
+        {(card.kind === "series" || card.status === "draft") && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {card.kind === "series" && <span className="rounded-full border px-2 py-0.5 text-[11px] font-bold" style={{ color: accent, borderColor: accent }}>{t("Series · {0}", card.parts)}</span>}
+            {card.status === "draft" && <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-bold text-muted">{t("Draft")}</span>}
           </div>
-        </StoryCover>
-        <div className="p-3.5">
-          <h3 className="line-clamp-2 font-extrabold leading-snug text-ink">{card.title}</h3>
-          {card.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{card.summary}</p>}
-          <div className="mt-3 flex items-center gap-2">
-            <Avatar name={card.author.name} emoji={card.author.avatar} />
-            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">{card.author.name}</span>
-            <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
-            {canAct ? (
-              <span onClick={(e) => e.preventDefault()}><LikeButton storyId={card.id} liked={Boolean(card.liked)} likes={card.likes} /></span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-xs text-muted"><Heart className="size-3.5" /> {card.likes}</span>
-            )}
-          </div>
+        )}
+        <h3 className="line-clamp-2 font-extrabold leading-snug text-ink">{card.title}</h3>
+        {card.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{card.summary}</p>}
+        <div className="mt-3 flex items-center gap-2">
+          <Avatar name={card.author.name} emoji={card.author.avatar} />
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">{card.author.name}</span>
+          <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
+          {canAct ? (
+            <span onClick={(e) => e.preventDefault()}><LikeButton storyId={card.id} liked={Boolean(card.liked)} likes={card.likes} /></span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-xs text-muted"><Heart className="size-3.5" /> {card.likes}</span>
+          )}
         </div>
       </article>
     </Link>
@@ -121,7 +121,7 @@ export function StoryGrid({ cards, empty }: { cards: Card[]; empty?: React.React
 export function WriteCta() {
   const t = useT();
   return (
-    <Link href="/stories/new" className="flex items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3 text-sm font-bold text-white transition active:scale-[0.99] hover:bg-accent/90">
+    <Link href="/stories/new" className="flex items-center justify-center gap-2 rounded-2xl border-2 border-accent px-4 py-3 text-sm font-bold text-accent transition active:scale-[0.99] hover:bg-accent-soft">
       <BookOpen className="size-5" /> {t("Write a story")}
     </Link>
   );

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Coins, Eye, Flag, Gift, Loader2, Lock, MoreHorizontal, Pencil, Send, Sparkles, Trash2 } from "lucide-react";
 import { Button, Textarea, cx } from "@/components/ui";
-import { StoryCover, LikeButton, SaveButton, FollowButton } from "@/components/stories";
+import { LikeButton, SaveButton, FollowButton } from "@/components/stories";
+import { coverAccent } from "@/lib/domain/moments";
 import type { StoryFull, Comment } from "@/lib/server/stories";
 import { recordReadAction, commentAction, removeCommentAction, reportStoryAction, publishStoryAction, unpublishStoryAction, deleteStoryAction } from "../../stories-actions";
 import { unlockPartAction, tipAction } from "../../stories-coins-actions";
@@ -59,14 +60,13 @@ export function Reader({ story, parts, comments: comments0, canComment, coins, p
 
   return (
     <article className="pb-10">
-      <StoryCover cover={story.cover} className="-mx-4 h-40 items-end p-4 sm:mx-0 sm:rounded-2xl">
-        <div className="flex flex-wrap items-center gap-2">
-          {story.kind === "series" && <span className="rounded-full bg-black/30 px-2 py-0.5 text-xs font-bold text-white backdrop-blur">{t("Series · {0}", parts.length)}</span>}
-          {story.status !== "published" && <span className="rounded-full bg-black/40 px-2 py-0.5 text-xs font-bold text-white">{t("Draft")}</span>}
-        </div>
-      </StoryCover>
-
-      <div className="mt-4">
+      <div>
+        {(story.kind === "series" || story.status !== "published") && (
+          <div className="mb-2.5 flex flex-wrap items-center gap-2">
+            {story.kind === "series" && <span className="rounded-full border px-2.5 py-0.5 text-xs font-bold" style={{ color: coverAccent(story.cover), borderColor: coverAccent(story.cover) }}>{t("Series · {0}", parts.length)}</span>}
+            {story.status !== "published" && <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-bold text-muted">{t("Draft")}</span>}
+          </div>
+        )}
         <h1 className="text-2xl font-extrabold leading-tight text-ink">{story.title}</h1>
         {story.summary && <p className="mt-1.5 text-muted">{story.summary}</p>}
 

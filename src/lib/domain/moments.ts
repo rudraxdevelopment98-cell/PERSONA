@@ -18,6 +18,13 @@ export const DEFAULT_COVER: CoverId = "teal";
 export const coverBg = (id: string | null | undefined) => (COVERS.find((c) => c.id === id) ?? COVERS.find((c) => c.id === DEFAULT_COVER)!).bg;
 export const isCover = (id: unknown): id is CoverId => typeof id === "string" && COVERS.some((c) => c.id === id);
 
+/** A single solid accent colour per cover — for light, bordered surfaces (no heavy fills). */
+const COVER_ACCENT: Record<string, string> = {
+  teal: "#0e9f8a", sunrise: "#14b8a6", forest: "#0b7d6d", ocean: "#0e9f8a",
+  neon: "#5a7ba8", candy: "#3e5878", fire: "#3e5878", midnight: "#26364a",
+};
+export const coverAccent = (id: string | null | undefined) => COVER_ACCENT[id ?? DEFAULT_COVER] ?? COVER_ACCENT[DEFAULT_COVER];
+
 /** Emoji avatars people can pick (no photos: nothing personal is uploaded). */
 export const AVATAR_EMOJIS = [
   "🦁", "🐯", "🦊", "🐼", "🐨", "🐸", "🦉", "🐺", "🦄", "🐬", "🦋", "🐝",
