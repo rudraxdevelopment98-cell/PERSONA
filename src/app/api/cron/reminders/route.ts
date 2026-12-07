@@ -3,6 +3,7 @@ import { sendCircleRecaps, sendStreakNudges } from "@/lib/server/streaks";
 import { sendPollResults } from "@/lib/server/poll";
 import { checkErrorSpike } from "@/lib/server/errors";
 import { runSignalsJob } from "@/lib/server/signals";
+import { renewDue } from "@/lib/server/memberships";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -32,5 +33,7 @@ export async function GET(request: Request) {
   const cost = await checkCostAlert().catch((e) => ({ error: (e as Error).message }));
   // Own words -> private signals, then wipe words past the window.
   const signals = await runSignalsJob().catch((e) => ({ error: (e as Error).message }));
-  return Response.json({ ...result, streaks, recaps, polls, errors, cost, signals });
+  // Charge due creator memberships from each member's coin wallet (lapse if unfunded).
+  const memberships = await renewDue().catch((e) => ({ error: (e as Error).message }));
+  return Response.json({ ...result, streaks, recaps, polls, errors, cost, signals, memberships });
 }

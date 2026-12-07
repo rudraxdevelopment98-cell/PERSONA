@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { StoryGrid, FollowButton, StoryCover } from "@/components/stories";
-import { gateFeature } from "@/lib/server/features";
+import { MemberButton } from "@/components/member-button";
+import { gateFeature, isFeatureHidden } from "@/lib/server/features";
 import { requireUser } from "@/lib/db/server";
 import { authorByUsername, authorStories } from "@/lib/server/stories";
+import { getActiveOffer, isMember, membershipWith } from "@/lib/server/memberships";
+import { getWallet } from "@/lib/server/coins";
 import { getPool } from "@/lib/db/pool";
 import { getT } from "@/lib/i18n/server";
 
@@ -25,6 +28,17 @@ export default async function AuthorPage({ params }: { params: Promise<{ usernam
   const following = followRows.rows.length > 0;
   const isMe = author.id === user.id;
 
+  const membersEnabled = !isMe && !(await isFeatureHidden("memberships"));
+  const [offer, member, mem, wallet] = await Promise.all([
+    membersEnabled ? getActiveOffer(author.id) : Promise.resolve(null),
+    membersEnabled ? isMember(user.id, author.id) : Promise.resolve(false),
+    membersEnabled ? membershipWith(user.id, author.id) : Promise.resolve(null),
+    membersEnabled ? getWallet(user.id) : Promise.resolve({ coins: 0, earningsPaise: 0, lifetimePaise: 0 }),
+  ]);
+  const memberInfo = membersEnabled && (offer || member)
+    ? { offer: offer ? { priceCoins: offer.priceCoins, blurb: offer.blurb } : null, isMember: member, canceled: mem?.status === "canceled", renewsAt: mem?.renewsAt ?? null, coins: wallet.coins }
+    : null;
+
   return (
     <>
       <Link href="/stories" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="size-4" /> {t("Stories")}</Link>
@@ -36,7 +50,12 @@ export default async function AuthorPage({ params }: { params: Promise<{ usernam
             <h1 className="text-xl font-extrabold text-ink">{author.name}</h1>
             {author.username && <p className="text-sm text-muted">@{author.username}</p>}
           </div>
-          {!isMe && <FollowButton authorId={author.id} following={following} />}
+          {!isMe && (
+            <div className="flex items-center gap-2">
+              {memberInfo && <MemberButton authorId={author.id} authorName={author.name} info={memberInfo} />}
+              <FollowButton authorId={author.id} following={following} />
+            </div>
+          )}
         </div>
         {author.bio && <p className="mt-3 text-sm text-ink">{author.bio}</p>}
         <p className="mt-2 text-xs font-semibold text-muted">{t("{0} followers", author.followers)} · {t("{0} stories", stories.length)}</p>

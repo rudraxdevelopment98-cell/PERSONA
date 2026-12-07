@@ -1,22 +1,28 @@
 import Link from "next/link";
-import { ArrowLeft, TrendingUp } from "lucide-react";
+import { ArrowLeft, Crown, TrendingUp, Users } from "lucide-react";
 import { Card, CardHeader, PageHeader, Stat } from "@/components/ui";
-import { gateFeature } from "@/lib/server/features";
+import { gateFeature, isFeatureHidden } from "@/lib/server/features";
 import { requireUser } from "@/lib/db/server";
 import { authorEarnings } from "@/lib/server/coins";
+import { getOffer, memberStats } from "@/lib/server/memberships";
 import { rupees } from "@/lib/domain/coins";
-import { PayoutForm } from "./earnings-ui";
+import { PayoutForm, MembershipSetup } from "./earnings-ui";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Earnings" };
 
-const LABEL: Record<string, string> = { unlock: "Part unlocked", tip: "Tip received", premium_read: "Premium read", payout: "Withdrawn", adjust: "Adjustment" };
+const LABEL: Record<string, string> = { unlock: "Part unlocked", tip: "Tip received", premium_read: "Premium read", membership: "Membership", payout: "Withdrawn", adjust: "Adjustment" };
 
 export default async function EarningsPage() {
   await gateFeature("stories");
   const t = await getT();
   const { user } = await requireUser();
-  const e = await authorEarnings(user.id);
+  const membersEnabled = !(await isFeatureHidden("memberships"));
+  const [e, offer, stats] = await Promise.all([
+    authorEarnings(user.id),
+    membersEnabled ? getOffer(user.id) : Promise.resolve(null),
+    membersEnabled ? memberStats(user.id) : Promise.resolve({ count: 0, monthlyCoins: 0 }),
+  ]);
 
   return (
     <>
@@ -27,6 +33,21 @@ export default async function EarningsPage() {
         <Stat label={t("Available to withdraw")} value={rupees(e.available)} />
         <Stat label={t("Earned all-time")} value={rupees(e.lifetime)} />
       </Card>
+
+      {membersEnabled && (
+        <Card className="mb-5">
+          <CardHeader title={t("Membership")} description={t("Let readers pay you every month to read all your premium parts.")} />
+          {stats.count > 0 && (
+            <div className="mx-5 mb-1 flex items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm">
+              <Users className="size-4 text-accent" />
+              <span className="font-semibold text-ink">{t("{0} members", stats.count)}</span>
+              <span className="text-muted">· {t("{0} coins/mo", stats.monthlyCoins)}</span>
+              <Link href="/me/members" className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-accent"><Crown className="size-3.5" /> {t("View")}</Link>
+            </div>
+          )}
+          <div className="px-5 pb-5 pt-2"><MembershipSetup offer={offer} /></div>
+        </Card>
+      )}
 
       <Card className="mb-5">
         <CardHeader title={t("Withdraw")} description={t("Paid out to your UPI or bank. (Payouts are processed manually for now.)")} />

@@ -1,18 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Coins, Eye, Flag, Gift, Loader2, Lock, MoreHorizontal, Pencil, Send, Sparkles, Trash2 } from "lucide-react";
+import { Coins, Crown, Eye, Flag, Gift, Loader2, Lock, MoreHorizontal, Pencil, Send, Sparkles, Trash2 } from "lucide-react";
 import { Button, Textarea } from "@/components/ui";
 import { LikeButton, SaveButton, FollowButton } from "@/components/stories";
+import { ListenButton } from "@/components/listen-button";
 import { coverAccent } from "@/lib/domain/moments";
 import type { StoryFull, Comment } from "@/lib/server/stories";
 import { recordReadAction, commentAction, removeCommentAction, reportStoryAction, publishStoryAction, unpublishStoryAction, deleteStoryAction } from "../../stories-actions";
 import { unlockPartAction, tipAction } from "../../stories-coins-actions";
+import { subscribeAction, cancelMembershipAction } from "../../stories-membership-actions";
 import { useT } from "@/lib/i18n/client";
 
 type GatedPart = { id: string; idx: number; title: string | null; isLocked: boolean; locked: boolean; body: string };
+
+type Membership = {
+  enabled: boolean;
+  isMember: boolean;
+  offer: { priceCoins: number; blurb: string | null } | null;
+  renewsAt: string | null;
+  canceled: boolean;
+} | null;
 
 function Avatar({ name, emoji }: { name: string; emoji: string | null }) {
   return <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-extrabold text-ink">{emoji || name.slice(0, 1).toUpperCase()}</span>;
@@ -22,17 +32,39 @@ function Body({ text }: { text: string }) {
   return <div className="space-y-4 text-[17px] leading-relaxed text-ink">{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{l}{j < p.split("\n").length - 1 && <br />}</span>)}</p>)}</div>;
 }
 
-export function Reader({ story, parts, comments: comments0, canComment, coins, unlockCost, tipOptions }: { story: StoryFull; parts: GatedPart[]; comments: Comment[]; canComment: boolean; coins: number; unlockCost: number; tipOptions: number[] }) {
+function fmtDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+export function Reader({ story, parts, comments: comments0, canComment, coins: coins0, unlockCost, tipOptions, membership }: { story: StoryFull; parts: GatedPart[]; comments: Comment[]; canComment: boolean; coins: number; unlockCost: number; tipOptions: number[]; membership: Membership }) {
   const t = useT();
   const router = useRouter();
   const [comments, setComments] = useState(comments0);
+  const [coins, setCoins] = useState(coins0);
   const [text, setText] = useState("");
   const [menu, setMenu] = useState(false);
   const [reported, setReported] = useState(false);
   const [tipOpen, setTipOpen] = useState(false);
   const [tipMsg, setTipMsg] = useState<string | null>(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [joinMsg, setJoinMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const firstPart = parts[0];
+
+  // The text a listener can actually hear = the parts they can read, in order.
+  const paragraphs = useMemo(() => {
+    const out: string[] = [story.title];
+    for (const p of parts) {
+      if (p.locked || !p.body) continue;
+      if (p.title) out.push(p.title);
+      for (const para of p.body.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)) out.push(para);
+    }
+    return out;
+  }, [story.title, parts]);
 
   const recorded = useRef(false);
   useEffect(() => {
@@ -55,8 +87,24 @@ export function Reader({ story, parts, comments: comments0, canComment, coins, u
     start(async () => {
       const r = await tipAction(story.author.id, amount, story.id);
       setTipMsg(r.error ?? t("Thank you! 🎁"));
-      if (!r.error) { setTipOpen(false); router.refresh(); }
+      if (!r.error) { setTipOpen(false); if (r.data) setCoins(r.data.balance); router.refresh(); }
     });
+  const join = () =>
+    start(async () => {
+      const r = await subscribeAction(story.author.id, story.id);
+      if (r.error) { setJoinMsg(r.error); return; }
+      setJoinOpen(false);
+      if (r.data) setCoins(r.data.balance);
+      router.refresh();
+    });
+  const cancelMembership = () =>
+    start(async () => {
+      const r = await cancelMembershipAction(story.author.id, story.id);
+      if (!r.error) router.refresh();
+    });
+
+  const offer = membership?.offer ?? null;
+  const isMember = Boolean(membership?.isMember);
 
   return (
     <article className="pb-10">
@@ -83,6 +131,12 @@ export function Reader({ story, parts, comments: comments0, canComment, coins, u
           )}
         </div>
 
+        {isMember && (
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold" style={{ color: coverAccent(story.cover), borderColor: coverAccent(story.cover) }}>
+            <Crown className="size-3.5" /> {membership?.canceled && membership.renewsAt ? t("Member until {0}", fmtDate(membership.renewsAt)) : t("Member")}
+          </div>
+        )}
+
         {story.tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {story.tags.map((tag) => <Link key={tag} href={`/stories?tab=foryou&q=${encodeURIComponent(tag)}`} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink">#{tag}</Link>)}
@@ -101,6 +155,13 @@ export function Reader({ story, parts, comments: comments0, canComment, coins, u
           </div>
         )}
       </div>
+
+      {/* audio narration */}
+      {story.status === "published" && paragraphs.length > 1 && (
+        <div className="mt-4">
+          <ListenButton paragraphs={paragraphs} ai={null} />
+        </div>
+      )}
 
       {/* parts */}
       <div className="mt-6 space-y-8">
@@ -123,6 +184,9 @@ export function Reader({ story, parts, comments: comments0, canComment, coins, u
                   ) : (
                     <Link href="/stories/wallet" className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-bold text-white"><Coins className="size-4" /> {t("Get coins to unlock")}</Link>
                   )}
+                  {offer && (
+                    <button type="button" onClick={() => { setJoinMsg(null); setJoinOpen(true); }} className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent"><Crown className="size-4" /> {t("Or join members · {0} coins/mo", offer.priceCoins)}</button>
+                  )}
                   <Link href="/pricing" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary"><Sparkles className="size-4" /> {t("Or read all premium free with Pro")}</Link>
                 </div>
               </div>
@@ -133,6 +197,43 @@ export function Reader({ story, parts, comments: comments0, canComment, coins, u
         ))}
         {parts.length === 0 && <p className="text-muted">{t("This story has no parts yet.")}</p>}
       </div>
+
+      {/* membership offer (when the reader can see content but isn't a member yet) */}
+      {offer && !isMember && story.status === "published" && (
+        <div className="mt-8 rounded-2xl border p-5" style={{ borderColor: coverAccent(story.cover) }}>
+          <p className="flex items-center gap-2 font-extrabold text-ink"><Crown className="size-4" style={{ color: coverAccent(story.cover) }} /> {t("Become a member of {0}", story.author.name)}</p>
+          <p className="mt-1 text-sm text-muted">{offer.blurb || t("Read every premium part from this writer, free, while you're a member.")}</p>
+          <div className="mt-3 flex items-center gap-3">
+            <Button onClick={() => { setJoinMsg(null); setJoinOpen(true); }} disabled={pending}><Crown className="size-4" /> {t("Join · {0} coins/mo", offer.priceCoins)}</Button>
+            <span className="text-xs text-muted">{t("Cancel any time")}</span>
+          </div>
+        </div>
+      )}
+
+      {/* member: manage */}
+      {isMember && !membership?.canceled && story.status === "published" && (
+        <div className="mt-8 flex items-center justify-between rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm text-muted">{membership?.renewsAt ? t("Renews {0}", fmtDate(membership.renewsAt)) : t("You're a member.")}</p>
+          <button type="button" onClick={cancelMembership} disabled={pending} className="text-sm font-semibold text-muted hover:text-danger">{t("Cancel membership")}</button>
+        </div>
+      )}
+
+      {/* join confirm sheet */}
+      {joinOpen && offer && (
+        <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: coverAccent(story.cover) }}>
+          <p className="mb-1 flex items-center gap-2 font-bold text-ink"><Crown className="size-4" style={{ color: coverAccent(story.cover) }} /> {t("Join {0}", story.author.name)}</p>
+          <p className="mb-3 text-xs text-muted">{t("{0} coins now, then every month. You have {1} coins. The writer keeps 70%.", offer.priceCoins, coins)}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {coins >= offer.priceCoins ? (
+              <Button onClick={join} disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Crown className="size-4" />} {t("Confirm · {0} coins", offer.priceCoins)}</Button>
+            ) : (
+              <Link href="/stories/wallet" className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-bold text-white"><Coins className="size-4" /> {t("Get coins")}</Link>
+            )}
+            <button type="button" onClick={() => setJoinOpen(false)} className="text-sm font-semibold text-muted">{t("Not now")}</button>
+          </div>
+          {joinMsg && <p className="mt-2 text-sm font-semibold text-danger">{joinMsg}</p>}
+        </div>
+      )}
 
       {/* engagement + tip */}
       {story.status === "published" && (
