@@ -48,7 +48,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <Link href="/stories" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="size-4" /> {t("Stories")}</Link>
-      <Reader story={story} parts={parts} comments={comments} canComment={!story.isAuthor} coins={wallet.coins} pro={pro} unlockCost={UNLOCK_COST} tipOptions={[...TIP_OPTIONS]} />
+      <Reader story={story} parts={parts} comments={comments} canComment={!story.isAuthor} coins={wallet.coins} unlockCost={UNLOCK_COST} tipOptions={[...TIP_OPTIONS]} />
     </>
   );
 }

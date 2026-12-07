@@ -86,6 +86,7 @@ export function InviteBox({ kind = "friend", circleId = null, title, text }: { k
         </Button>
       ) : (
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- QR is a generated data-URI, next/image can't optimize it */}
           {qr && <img src={qr} alt={t("Invite QR code")} className="size-36 rounded-xl border border-line bg-white p-1" />}
           <div className="min-w-0 flex-1 space-y-2">
             <Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t("Invite link")} />

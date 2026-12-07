@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ArrowLeft, Flame, Lock, Sparkles, Trophy } from "lucide-react";
 import { FaceAvatar } from "@/components/moments";
 import { ConnectButton } from "@/components/discover";

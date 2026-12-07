@@ -1,6 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db/pool";
-import { AUTHOR_SHARE, COIN_PAISE, MIN_PAYOUT_PAISE, PREMIUM_READ_PAISE, UNLOCK_COST, authorPaise } from "@/lib/domain/coins";
+import { COIN_PAISE, MIN_PAYOUT_PAISE, PREMIUM_READ_PAISE, UNLOCK_COST, authorPaise } from "@/lib/domain/coins";
 
 const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await getPool().query(sql, params)).rows as T[];
 
@@ -105,14 +105,15 @@ export async function premiumRead(proUserId: string, partId: string): Promise<vo
 export async function tip(userId: string, authorId: string, coins: number, storyId?: string): Promise<{ balance: number }> {
   if (userId === authorId) throw new CoinError("You can't tip yourself.");
   if (!Number.isInteger(coins) || coins <= 0 || coins > 100000) throw new CoinError("Pick a tip amount.");
+  const ref = `tip:${userId}:${authorId}:${storyId ?? "-"}:${Date.now()}`;
   return tx(async (c) => {
     const deducted = await c.query("update public.wallets set coins = coins - $2, updated_at = now() where user_id = $1 and coins >= $2 returning coins", [userId, coins]);
     if (!deducted.rowCount) throw new CoinError("Not enough coins.");
     const balance = Number((deducted.rows[0] as { coins: number }).coins);
-    await c.query("insert into public.coin_ledger (user_id, kind, coins, balance_after, ref) values ($1,'tip',$2,$3,$4)", [userId, -coins, balance, `tip:${userId}:${authorId}:${Date.now()}`]);
+    await c.query("insert into public.coin_ledger (user_id, kind, coins, balance_after, ref) values ($1,'tip',$2,$3,$4)", [userId, -coins, balance, ref]);
     const paise = authorPaise(coins);
     await c.query("insert into public.wallets (user_id, earnings_paise, lifetime_earned_paise) values ($1,$2,$2) on conflict (user_id) do update set earnings_paise = public.wallets.earnings_paise + $2, lifetime_earned_paise = public.wallets.lifetime_earned_paise + $2, updated_at = now()", [authorId, paise]);
-    await c.query("insert into public.author_ledger (author_id, kind, paise, coins, from_user, ref) values ($1,'tip',$2,$3,$4,$5)", [authorId, paise, coins, userId, `tip:${userId}:${authorId}:${Date.now()}`]);
+    await c.query("insert into public.author_ledger (author_id, kind, paise, coins, from_user, ref) values ($1,'tip',$2,$3,$4,$5)", [authorId, paise, coins, userId, ref]);
     return { balance };
   });
 }

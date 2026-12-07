@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Coins, Eye, Flag, Gift, Loader2, Lock, MoreHorizontal, Pencil, Send, Sparkles, Trash2 } from "lucide-react";
-import { Button, Textarea, cx } from "@/components/ui";
+import { Button, Textarea } from "@/components/ui";
 import { LikeButton, SaveButton, FollowButton } from "@/components/stories";
 import { coverAccent } from "@/lib/domain/moments";
 import type { StoryFull, Comment } from "@/lib/server/stories";
@@ -22,7 +22,7 @@ function Body({ text }: { text: string }) {
   return <div className="space-y-4 text-[17px] leading-relaxed text-ink">{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{l}{j < p.split("\n").length - 1 && <br />}</span>)}</p>)}</div>;
 }
 
-export function Reader({ story, parts, comments: comments0, canComment, coins, pro, unlockCost, tipOptions }: { story: StoryFull; parts: GatedPart[]; comments: Comment[]; canComment: boolean; coins: number; pro: boolean; unlockCost: number; tipOptions: number[] }) {
+export function Reader({ story, parts, comments: comments0, canComment, coins, unlockCost, tipOptions }: { story: StoryFull; parts: GatedPart[]; comments: Comment[]; canComment: boolean; coins: number; unlockCost: number; tipOptions: number[] }) {
   const t = useT();
   const router = useRouter();
   const [comments, setComments] = useState(comments0);

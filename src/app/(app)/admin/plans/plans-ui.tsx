@@ -41,7 +41,7 @@ export function PaymentSettings({
         description={live ? `Connected (${config.env}). Checkout is live on the pricing page.` : "Not connected yet - the pricing page offers the free trial and codes only."}
       />
       <form
-        className="grid gap-3 px-5 pb-5 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-3 px-5 pb-5 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           run(() => savePaymentsAction(f), "Saved.", () => setF((x) => ({ ...x, apiKey: "", webhookSecret: "" })));

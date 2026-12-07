@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/db/server";
 import { DISPLAY_PRICES, DISPLAY_PRICES_INR, FEATURES, FREE_LIMITS, TRIAL_DAYS } from "@/lib/domain/plans";
 import { getPlan } from "@/lib/server/plan";
 import { publicConfig } from "@/lib/server/payments";
+import { isFeatureHidden } from "@/lib/server/features";
 import { PricingClient } from "./pricing-client";
 import { getT } from "@/lib/i18n/server";
 
@@ -19,6 +20,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   // Visitors in India see rupee prices until Paddle's own localised price loads.
   const india = (await headers()).get("x-vercel-ip-country") === "IN";
   const storeApp = (await cookies()).get("p90_store")?.value === "play";
+  const advertiseHidden = await isFeatureHidden("sponsors");
   return (
     <div className="min-h-screen bg-bg">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
@@ -47,8 +49,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           features={FEATURES}
           justPaid={sp.checkout === "success"}
         />
-        <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-muted">{t("Have a book, podcast or course that helps people grow?")}{" "}<Link href="/advertise" className="font-semibold text-primary hover:underline">{t("Advertise with us")}</Link>
-        </p>
+        {!advertiseHidden && (
+          <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-muted">{t("Have a book, podcast or course that helps people grow?")}{" "}<Link href="/advertise" className="font-semibold text-primary hover:underline">{t("Advertise with us")}</Link>
+          </p>
+        )}
         <p className="mx-auto mt-4 max-w-2xl text-center text-xs text-muted">{t("Payments are processed by Paddle, our reseller and Merchant of Record, in your local currency with taxes included where they apply. Cancel any time - Pro stays active until the end of the period you paid for.")}</p>
       </main>
     </div>

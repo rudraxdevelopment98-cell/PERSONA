@@ -313,7 +313,6 @@ export function ListenButton({
       } else writePref(e);
       if (state !== "idle") stopAll();
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
 

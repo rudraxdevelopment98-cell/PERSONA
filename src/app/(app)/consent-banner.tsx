@@ -26,8 +26,8 @@ export function ConsentBanner() {
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
             <span>{t("I am 18 or older and I agree to the")}{" "}
-              <Link href="/terms" target="_blank" className="font-semibold text-accent underline">{t("Terms")}</Link>{" "}{t("and")}{" "}
-              <Link href="/privacy" target="_blank" className="font-semibold text-accent underline">{t("Privacy Policy")}</Link>.
+              <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">{t("Terms")}</Link>{" "}{t("and")}{" "}
+              <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">{t("Privacy Policy")}</Link>.
             </span>
           </label>
           {error && <div className="mt-2"><Alert tone="danger">{t(error)}</Alert></div>}

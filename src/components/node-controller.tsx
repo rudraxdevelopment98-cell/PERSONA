@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { Briefcase, Check, Compass, Crosshair, Flag, GitBranch, Heart, Landmark, Megaphone, MessageCircle, Minus, Plus, RotateCcw, Rocket, Scale, Search, SlidersHorizontal, Sparkles, Target, type LucideIcon } from "lucide-react";
 import { DIMENSION_META, DIMENSIONS, type Dimension } from "@/lib/domain/dimensions";
-import { TARGET_MAX, TARGET_MIN, TARGET_PRESETS, clampTarget, targetPreset } from "@/lib/domain/targets";
+import { TARGET_MAX, TARGET_MIN, TARGET_PRESETS, clampTarget } from "@/lib/domain/targets";
 import { saveTargets } from "@/app/(app)/goals-actions";
 import { haptic } from "./motion";
 import { cx } from "./ui";

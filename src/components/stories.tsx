@@ -39,7 +39,7 @@ export function LikeButton({ storyId, liked: liked0, likes: likes0 }: { storyId:
       aria-label={t("Like")}
       onClick={(e) => { e.preventDefault(); haptic(); setLiked((v) => !v); setLikes((n) => n + (liked ? -1 : 1)); start(async () => { const r = await likeStoryAction(storyId); if (r.data) { setLiked(r.data.liked); setLikes(r.data.likes); } }); }}
       disabled={pending}
-      className={cx("inline-flex items-center gap-1 text-sm font-semibold transition", liked ? "text-coral" : "text-muted hover:text-ink")}
+      className={cx("inline-flex min-h-6 items-center gap-1 text-sm font-semibold transition", liked ? "text-coral" : "text-muted hover:text-ink")}
     >
       <Heart className={cx("size-4", liked && "fill-current")} /> {likes}
     </button>
@@ -57,7 +57,7 @@ export function SaveButton({ storyId, saved: saved0 }: { storyId: string; saved:
       aria-label={saved ? t("Saved") : t("Save")}
       onClick={(e) => { e.preventDefault(); haptic(); setSaved((v) => !v); start(async () => { const r = await saveStoryAction(storyId); if (r.data) setSaved(r.data.saved); }); }}
       disabled={pending}
-      className={cx("inline-flex items-center gap-1 text-sm font-semibold transition", saved ? "text-accent" : "text-muted hover:text-ink")}
+      className={cx("inline-flex min-h-6 min-w-6 items-center justify-center gap-1 text-sm font-semibold transition", saved ? "text-accent" : "text-muted hover:text-ink")}
     >
       <Bookmark className={cx("size-4", saved && "fill-current")} />
     </button>

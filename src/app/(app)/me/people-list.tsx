@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui";
 import type { Person } from "@/lib/server/profilehub";
-import { getT } from "@/lib/i18n/server";
 
 export async function PeopleList({ people, emptyIcon, emptyTitle, emptyText }: { people: Person[]; emptyIcon?: React.ReactNode; emptyTitle: string; emptyText: string }) {
-  const t = await getT();
   if (!people.length) return <EmptyState icon={emptyIcon} title={emptyTitle} description={emptyText} />;
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">

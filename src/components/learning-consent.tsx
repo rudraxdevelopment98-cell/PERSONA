@@ -70,7 +70,7 @@ export function LearningConsent({ feature, onClose }: { feature: Feature; onClos
           </Button>
         </div>
         <p className="mt-3 text-center text-xs text-muted">
-          <Link href="/privacy#persona" className="underline underline-offset-2" target="_blank">{t("Full details in the Privacy Policy")}</Link>
+          <Link href="/privacy#persona" className="underline underline-offset-2" target="_blank" rel="noopener noreferrer">{t("Full details in the Privacy Policy")}</Link>
         </p>
       </div>
     </div>

@@ -100,8 +100,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 className="mt-0.5 size-4 accent-[var(--color-accent)]"
               />
               <span className="text-muted">{t("I am 18 or older and I agree to the")}{" "}
-                <Link href="/terms" target="_blank" className="font-semibold text-ink underline underline-offset-2">{t("Terms")}</Link>{" "}{t("and")}{" "}
-                <Link href="/privacy" target="_blank" className="font-semibold text-ink underline underline-offset-2">{t("Privacy Policy")}</Link>.
+                <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">{t("Terms")}</Link>{" "}{t("and")}{" "}
+                <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">{t("Privacy Policy")}</Link>.
               </span>
             </label>
           )}

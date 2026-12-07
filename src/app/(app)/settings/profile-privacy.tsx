@@ -89,6 +89,7 @@ export function ProfilePrivacy({ current }: { current: { username: string | null
               type="button"
               role="switch"
               aria-checked={isPublic}
+              aria-label={t("Public profile")}
               onClick={() => setIsPublic((v) => !v)}
               className={cx("mt-0.5 flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors", isPublic ? "bg-primary" : "bg-line")}
             >

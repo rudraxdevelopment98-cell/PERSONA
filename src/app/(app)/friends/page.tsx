@@ -4,7 +4,7 @@ import { InviteBox } from "@/components/social";
 import { FaceAvatar, MomentRings, NudgeButton, QuickCheer, WatchMoments } from "@/components/moments";
 import { Alert, ButtonLink, Card, EmptyState, cx } from "@/components/ui";
 import { requireUser } from "@/lib/db/server";
-import { coverBg, streakMark } from "@/lib/domain/moments";
+import { coverAccent, streakMark } from "@/lib/domain/moments";
 import { RACE_KINDS } from "@/lib/domain/social";
 import { duoStreaks, doneToday, getProfileCard, momentFeed } from "@/lib/server/moments";
 import { getSharing, listFriends, loadSnapshots, myCircles, myRaces, nameOf, pendingIncoming, unreadCount } from "@/lib/server/social";
@@ -77,7 +77,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
 
       {/* My profile card */}
       <section className="overflow-hidden rounded-3xl border border-line bg-surface">
-        <div className="h-20" style={{ background: coverBg(card.cover) }} />
+        <div className="h-16 border-b border-line" style={{ background: `${coverAccent(card.cover)}14`, borderTop: `3px solid ${coverAccent(card.cover)}` }} />
         <div className="flex items-end gap-3 px-4">
           <div className="-mt-9 shrink-0">
             <FaceAvatar name={name} emoji={card.avatar_emoji} cover={card.cover} size="lg" className="ring-4 ring-surface" />
