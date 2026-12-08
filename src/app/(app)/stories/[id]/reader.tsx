@@ -139,7 +139,7 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
 
         {story.tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {story.tags.map((tag) => <Link key={tag} href={`/stories?tab=foryou&q=${encodeURIComponent(tag)}`} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink">#{tag}</Link>)}
+            {story.tags.map((tag) => <Link key={tag} href={`/stories/explore?q=${encodeURIComponent(tag)}`} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink">#{tag}</Link>)}
           </div>
         )}
 
@@ -151,7 +151,7 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
               <Button onClick={() => start(async () => { const r = await publishStoryAction(story.id); if (!r.error) router.refresh(); })} disabled={pending}>{t("Publish")}</Button>
             )}
             <Link href="/stories/earnings" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent"><Coins className="size-4" /> {t("Earnings")}</Link>
-            <button type="button" onClick={() => { if (confirm(t("Delete this story? This can't be undone."))) start(async () => { await deleteStoryAction(story.id); router.push("/stories?tab=mine"); }); }} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-danger"><Trash2 className="size-4" /> {t("Delete")}</button>
+            <button type="button" onClick={() => { if (confirm(t("Delete this story? This can't be undone."))) start(async () => { await deleteStoryAction(story.id); router.push("/stories/explore?tab=mine"); }); }} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-danger"><Trash2 className="size-4" /> {t("Delete")}</button>
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, Fingerprint, Gem, Map, NotebookPen, PenLine, Settings, Trophy, Users } from "lucide-react";
+import { BookOpen, ClipboardList, Dumbbell, Fingerprint, Gauge, Gem, Map, NotebookPen, PenLine, Play, Settings, Target, TrendingUp, Trophy, Users } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { IconTile, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -16,6 +16,14 @@ import { AnimatedNumber } from "@/components/motion";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "You" };
+
+const GROWTH = [
+  { href: "/dashboard", label: "Dashboard", icon: Gauge, tone: "primary" as const },
+  { href: "/today", label: "Today", icon: Play, tone: "accent" as const },
+  { href: "/progress", label: "Progress", icon: TrendingUp, tone: "sky" as const },
+  { href: "/practice", label: "Practice", icon: Dumbbell, tone: "coral" as const },
+  { href: "/goals", label: "Goals", icon: Target, tone: "sun" as const },
+];
 
 const QUICK = [
   { href: "/achievements", label: "Achievements", icon: Trophy, tone: "sun" as const },
@@ -90,12 +98,25 @@ export default async function MePage() {
         <div className="h-1.5 overflow-hidden rounded-full bg-primary-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${level.progress}%` }} /></div>
       </Link>
 
+      {/* your growth (self-development home) */}
+      <section className="mb-6">
+        <h2 className="mb-2.5 font-bold">{t("Your growth")}</h2>
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+          {GROWTH.map((l) => (
+            <Link key={l.href} href={l.href} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card">
+              <IconTile tone={l.tone} size="sm"><l.icon className="size-4" /></IconTile>
+              <span className="text-xs font-semibold leading-tight">{t(l.label)}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* stories */}
       {!storiesHidden && (
         <section className="mb-6">
           <div className="mb-2.5 flex items-center justify-between">
             <h2 className="font-bold">{t("Your stories")}</h2>
-            <Link href="/stories?tab=mine" className="inline-flex items-center gap-1 text-sm font-semibold text-primary"><PenLine className="size-4" /> {t("Write")}</Link>
+            <Link href="/stories/explore?tab=mine" className="inline-flex items-center gap-1 text-sm font-semibold text-primary"><PenLine className="size-4" /> {t("Write")}</Link>
           </div>
           {myStories.length > 0 ? (
             <StoryGrid cards={myStories} />

@@ -10,6 +10,7 @@ import { ConsentBanner } from "./consent-banner";
 import { ProBanner } from "./pro-banner";
 import { VoiceLangProvider } from "@/components/voice-input";
 import { hasAcceptedLegal } from "@/lib/server/legal";
+import { isFeatureHidden } from "@/lib/server/features";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const name = state.profile.display_name || "You";
   const storeApp = (await cookies()).get("p90_store")?.value === "play";
   const agreed = await hasAcceptedLegal(user.id).catch(() => true);
+  const storiesOn = !(await isFeatureHidden("stories").catch(() => true));
   return (
     <VoiceLangProvider lang={state.profile.language}>
     <div className="min-h-screen">
@@ -41,6 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         adminReports={adminReports}
         pro={plan?.plan === "pro"}
         storeApp={storeApp}
+        stories={storiesOn}
         stats={{ level: level.level, levelName: level.name, progress: level.progress, toNext: level.toNext, xp: stats.xp, streak: stats.streak }}
       />
       <main className="lg:pl-60">

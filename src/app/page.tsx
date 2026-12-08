@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { ButtonLink, IconTile, ProgressRing, cx } from "@/components/ui";
 import { PHASES } from "@/lib/domain/programme";
 import { getSessionUser } from "@/lib/db/server";
+import { homeDest } from "@/lib/server/features";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,7 @@ async function PhonePreview() {
 
 export default async function Landing() {
   const t = await getT();
-  if (process.env.DATABASE_URL && (await getSessionUser().catch(() => null))) redirect("/dashboard");
+  if (process.env.DATABASE_URL && (await getSessionUser().catch(() => null))) redirect(await homeDest());
 
   const features = [
     { icon: BookOpen, tone: "primary" as const, title: "Interactive kahani", text: "Roz ek naya episode. Turning point par faisla tum karte ho." },

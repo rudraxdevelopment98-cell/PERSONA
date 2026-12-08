@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Dumbbell, Flame, Gem, Home, LogOut, Play, ShieldCheck, TrendingUp } from "lucide-react";
+import { Bell, Dumbbell, Flame, Gem, Home, LogOut, Play, Plus, Search, ShieldCheck, TrendingUp } from "lucide-react";
 import { Logo } from "./logo";
 import { LanguageMenu } from "./language-menu";
 import type { Language } from "@/lib/ai/prompts";
@@ -11,16 +11,36 @@ import { useT } from "@/lib/i18n/client";
 
 export type NavStats = { level: number; levelName: string; progress: number; toNext: number; xp: number; streak: number };
 
-/** The five places in the app. Everything else lives one tap inside one of them. */
-const TABS = [
+type Tab = { href: string; label: string; icon: typeof Home | null; match: string[]; hero?: boolean };
+
+/** Legacy self-development layout (used when the Stories feature is off). */
+const LEGACY_TABS: Tab[] = [
   { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/welcome"] },
   { href: "/progress", label: "Progress", icon: TrendingUp, match: ["/progress", "/goals"] },
   { href: "/today", label: "Today", icon: Play, match: ["/today"], hero: true },
   { href: "/practice", label: "Practice", icon: Dumbbell, match: ["/practice", "/decision-lab", "/communication-lab", "/coach", "/calm"] },
   { href: "/me", label: "You", icon: null, match: ["/me", "/achievements", "/journal", "/programme", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories"] },
-] as const;
+];
+
+/** Instagram-style layout (used when the Stories feature is on): Stories feed is home,
+ *  a + button in the centre writes a story, and the self-development screens live in You. */
+const IG_TABS: Tab[] = [
+  { href: "/stories", label: "Home", icon: Home, match: ["/stories"] },
+  { href: "/stories/explore", label: "Explore", icon: Search, match: ["/stories/explore"] },
+  { href: "/stories/new", label: "Create", icon: Plus, match: ["/stories/new"], hero: true },
+  { href: "/today", label: "Today", icon: Play, match: ["/today"] },
+  { href: "/me", label: "You", icon: null, match: ["/me", "/dashboard", "/welcome", "/progress", "/goals", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/achievements", "/journal", "/programme", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
+];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+
+/** Resolve the single active tab href for a path, most-specific first (handles the
+ *  overlap between /stories, /stories/explore, /stories/new and /stories/earnings). */
+function resolveActive(tabs: Tab[], path: string): string | null {
+  const ranked = [...tabs].sort((a, b) => Math.max(...b.match.map((m) => m.length)) - Math.max(...a.match.map((m) => m.length)));
+  for (const t of ranked) if (t.match.some((m) => isActive(path, m))) return t.href;
+  return null;
+}
 
 function Avatar({ name, active, size = "size-7" }: { name: string; active: boolean; size?: string }) {
   return (
@@ -60,6 +80,7 @@ export function AppNav({
   adminReports = null,
   pro = false,
   storeApp = false,
+  stories = false,
 }: {
   name: string;
   day: number;
@@ -71,9 +92,14 @@ export function AppNav({
   pro?: boolean;
   /** Inside the Play Store app web checkout is not allowed, so "Go Pro" is hidden. */
   storeApp?: boolean;
+  /** When the Stories feature is on, show the Instagram-style layout. */
+  stories?: boolean;
 }) {
   const t = useT();
   const path = usePathname();
+  const TABS = stories ? IG_TABS : LEGACY_TABS;
+  const homeHref = TABS[0].href;
+  const activeHref = resolveActive(TABS, path);
   const extra = [
     ...(pro || storeApp ? [] : [{ href: "/pricing", label: "Go Pro", icon: Gem }]),
     ...(adminReports == null ? [] : [{ href: "/admin", label: "Admin", icon: ShieldCheck }]),
@@ -83,12 +109,12 @@ export function AppNav({
     <>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
-        <Link href="/dashboard" className="mb-7 px-3">
+        <Link href={homeHref} className="mb-7 px-3">
           <Logo />
         </Link>
         <nav className="flex-1 space-y-1" aria-label={t("Main")}>
           {TABS.map((it) => {
-            const active = it.match.some((m) => isActive(path, m));
+            const active = activeHref === it.href;
             return (
               <Link
                 key={it.href}
@@ -175,7 +201,7 @@ export function AppNav({
         className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-bg/80 px-3 backdrop-blur-xl min-[380px]:px-4 lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <Link href="/dashboard" aria-label={t("Home")}>
+        <Link href={homeHref} aria-label={t("Home")}>
           <Logo />
         </Link>
         <div className="flex items-center gap-0.5">
@@ -195,8 +221,9 @@ export function AppNav({
       >
         <div className="mx-auto grid h-14 max-w-md grid-cols-5 items-center">
           {TABS.map((it) => {
-            const active = it.match.some((m) => isActive(path, m));
-            const hero = "hero" in it && it.hero;
+            const active = activeHref === it.href;
+            const hero = Boolean(it.hero);
+            const HeroIcon = it.icon ?? Play;
             return (
               <Link
                 key={it.href}
@@ -207,7 +234,7 @@ export function AppNav({
               >
                 {hero ? (
                   <span className={cx("bg-brand flex size-11 items-center justify-center rounded-2xl text-white shadow-raised transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
-                    <Play className="ml-0.5 size-5 fill-current" />
+                    <HeroIcon className={cx("size-5", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
                   </span>
                 ) : it.icon ? (
                   <it.icon className={cx("size-6 transition-all active:scale-90", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />

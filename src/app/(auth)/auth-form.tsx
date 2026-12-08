@@ -9,7 +9,9 @@ import { authClient } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n/client";
 
 function safeNext(next: string | null) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  // Default to "/" so the root route can send the user to the right home
+  // (Stories feed when it's on, else the dashboard) without the client knowing the flag.
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {

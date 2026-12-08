@@ -26,3 +26,8 @@ export async function isFeatureHidden(id: FeatureId): Promise<boolean> {
 export async function gateFeature(id: FeatureId): Promise<void> {
   if (await isFeatureHidden(id)) notFound();
 }
+
+/** Where a signed-in user's "home" points: the Stories feed when it's on, else the dashboard. */
+export async function homeDest(): Promise<string> {
+  return (await isFeatureHidden("stories")) ? "/dashboard" : "/stories";
+}

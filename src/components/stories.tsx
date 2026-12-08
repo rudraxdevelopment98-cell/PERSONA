@@ -118,6 +118,43 @@ export function StoryGrid({ cards, empty }: { cards: Card[]; empty?: React.React
   );
 }
 
+/** A large, single-column card for the Instagram-style home feed. */
+export function FeedCard({ card }: { card: Card }) {
+  const t = useT();
+  const accent = coverAccent(card.cover);
+  return (
+    <article className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="flex items-center gap-2.5 px-4 py-3">
+        <Avatar name={card.author.name} emoji={card.author.avatar} size="size-9" />
+        <Link href={card.author.username ? `/stories/by/${card.author.username}` : `/stories/${card.id}`} className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-ink">{card.author.name}</p>
+          {card.author.username && <p className="truncate text-xs text-muted">@{card.author.username}</p>}
+        </Link>
+        {card.kind === "series" && <span className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold" style={{ color: accent, borderColor: accent }}>{t("Series · {0}", card.parts)}</span>}
+      </div>
+      <Link href={`/stories/${card.id}`} className="group block">
+        <div className="relative flex min-h-36 flex-col justify-end border-y border-line p-4 transition group-hover:brightness-[0.98]" style={{ background: `${accent}12`, borderLeftWidth: 5, borderLeftColor: accent }}>
+          <h3 className="line-clamp-3 text-lg font-extrabold leading-snug text-ink">{card.title}</h3>
+          {card.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{card.summary}</p>}
+        </div>
+      </Link>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <LikeButton storyId={card.id} liked={Boolean(card.liked)} likes={card.likes} />
+        <SaveButton storyId={card.id} saved={Boolean(card.saved)} />
+        <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
+        <Link href={`/stories/${card.id}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white transition active:scale-95">
+          <BookOpen className="size-4" /> {t("Read")}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+export function StoryFeed({ cards, empty }: { cards: Card[]; empty?: React.ReactNode }) {
+  if (!cards.length) return <>{empty}</>;
+  return <div className="mx-auto max-w-xl space-y-4">{cards.map((c) => <FeedCard key={c.id} card={c} />)}</div>;
+}
+
 export function WriteCta() {
   const t = useT();
   return (

@@ -185,7 +185,10 @@ export async function discover(viewerId: string | null, opts: { tab?: string; ta
     if (!viewerId) return [];
     where.push(`s.author_id in (select author_id from public.story_follows where follower_id = $1)`);
   }
-  const order = opts.tab === "trending" ? "(s.reads + s.likes * 3) desc, s.published_at desc" : "s.published_at desc";
+  const order =
+    opts.tab === "explore" ? "((s.reads + s.likes * 3 + 1) * random()) desc" :
+    opts.tab === "trending" ? "(s.reads + s.likes * 3) desc, s.published_at desc" :
+    "s.published_at desc";
   add(limit); add(offset);
   const rows = await q<Record<string, unknown>>(
     `select s.*, ${partsCount}, ${AUTHOR_COLS},
