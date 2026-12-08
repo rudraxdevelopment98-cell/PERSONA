@@ -118,6 +118,36 @@ export function StoryGrid({ cards, empty }: { cards: Card[]; empty?: React.React
   );
 }
 
+/** A compact tile for the dense, two-up Explore grid. */
+export function ExploreCard({ card }: { card: Card }) {
+  const t = useT();
+  const accent = coverAccent(card.cover);
+  return (
+    <Link href={`/stories/${card.id}`} className="group block">
+      <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-card">
+        <div className="flex min-h-20 flex-col justify-end p-3" style={{ background: `${accent}12`, borderLeftWidth: 4, borderLeftColor: accent }}>
+          {card.kind === "series" && <span className="mb-1 w-fit rounded-full border px-1.5 py-0.5 text-[10px] font-bold" style={{ color: accent, borderColor: accent }}>{t("Series · {0}", card.parts)}</span>}
+          <h3 className="line-clamp-3 text-sm font-extrabold leading-snug text-ink">{card.title}</h3>
+        </div>
+        <div className="flex items-center gap-1.5 px-3 py-2">
+          <Avatar name={card.author.name} emoji={card.author.avatar} size="size-5" />
+          <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-muted">{card.author.name}</span>
+          <span className="inline-flex items-center gap-0.5 text-[11px] text-muted"><Heart className="size-3" /> {card.likes}</span>
+        </div>
+      </article>
+    </Link>
+  );
+}
+
+export function ExploreGrid({ cards, empty }: { cards: Card[]; empty?: React.ReactNode }) {
+  if (!cards.length) return <>{empty}</>;
+  return (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      {cards.map((c) => <ExploreCard key={c.id} card={c} />)}
+    </div>
+  );
+}
+
 /** A large, single-column card for the Instagram-style home feed. */
 export function FeedCard({ card }: { card: Card }) {
   const t = useT();

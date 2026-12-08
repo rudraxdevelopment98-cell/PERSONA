@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Search } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
 import { EmptyState, PageHeader, cx } from "@/components/ui";
-import { StoryGrid, WriteCta } from "@/components/stories";
+import { ExploreGrid, WriteCta } from "@/components/stories";
 import { gateFeature } from "@/lib/server/features";
 import { requireUser } from "@/lib/db/server";
 import { discover, myStories, savedStories } from "@/lib/server/stories";
@@ -34,7 +34,6 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <Link href="/stories" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="size-4" /> {t("Home")}</Link>
       <PageHeader title={t("Explore")} description={t("Discover real stories from writers across the community.")} />
 
       {/* search */}
@@ -52,7 +51,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         ))}
       </div>
 
-      <StoryGrid
+      <ExploreGrid
         cards={cards}
         empty={
           <EmptyState

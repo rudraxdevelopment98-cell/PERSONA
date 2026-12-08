@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Coins, PenLine, Search } from "lucide-react";
+import { BookOpen, Coins, Search } from "lucide-react";
 import { EmptyState, cx } from "@/components/ui";
 import { StoryFeed, WriteCta } from "@/components/stories";
 import { gateFeature } from "@/lib/server/features";
@@ -58,11 +58,6 @@ export default async function StoriesHomePage({ searchParams }: { searchParams: 
           />
         }
       />
-
-      {/* mobile floating write button */}
-      <Link href="/stories/new" aria-label={t("Write a story")} className="fixed bottom-20 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-3 text-sm font-bold text-white shadow-raised transition active:scale-95 lg:hidden">
-        <PenLine className="size-4" /> {t("Write")}
-      </Link>
     </>
   );
 }
