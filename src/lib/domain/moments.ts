@@ -25,6 +25,22 @@ const COVER_ACCENT: Record<string, string> = {
 };
 export const coverAccent = (id: string | null | undefined) => COVER_ACCENT[id ?? DEFAULT_COVER] ?? COVER_ACCENT[DEFAULT_COVER];
 
+/** Vibrant two-stop gradient per cover (dark enough for white overlay text).
+ *  Maps the author's chosen cover to a distinct, modern gradient so a feed of
+ *  stories reads like image-rich cover art rather than flat colour blocks. */
+const COVER_GRAD: Record<string, [string, string]> = {
+  teal: ["#0e9f8a", "#0b5d6d"],
+  sunrise: ["#fb923c", "#c2410c"],
+  forest: ["#10b981", "#065f46"],
+  ocean: ["#3b82f6", "#1d4ed8"],
+  neon: ["#8b5cf6", "#6d28d9"],
+  candy: ["#ec4899", "#be185d"],
+  fire: ["#ef4444", "#b91c1c"],
+  midnight: ["#334155", "#0f172a"],
+};
+export const coverGradient = (id: string | null | undefined): [string, string] =>
+  COVER_GRAD[id ?? DEFAULT_COVER] ?? COVER_GRAD[DEFAULT_COVER];
+
 /** Emoji avatars people can pick (no photos: nothing personal is uploaded). */
 export const AVATAR_EMOJIS = [
   "🦁", "🐯", "🦊", "🐼", "🐨", "🐸", "🦉", "🐺", "🦄", "🐬", "🦋", "🐝",

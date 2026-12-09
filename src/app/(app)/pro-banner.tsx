@@ -42,15 +42,15 @@ export function ProBanner({ trialAvailable }: { trialAvailable: boolean }) {
   };
 
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/25 bg-primary-soft px-4 py-3">
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-primary/25 bg-primary-soft px-3.5 py-2.5">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
         <Sparkles className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-ink">
+        <p className="truncate text-sm font-bold text-ink">
           {trialAvailable ? t("Try Pro free for 7 days") : t("Unlock PERSONA 90 Pro")}
         </p>
-        <p className="text-xs text-muted">{t("A new episode every day, unlimited labs and AI coaching, the natural narrator and more.")}</p>
+        <p className="hidden truncate text-xs text-muted sm:block">{t("A new episode every day, unlimited labs and AI coaching, the natural narrator and more.")}</p>
       </div>
       <Link
         href="/pricing"
@@ -58,7 +58,7 @@ export function ProBanner({ trialAvailable }: { trialAvailable: boolean }) {
       >
         {trialAvailable ? t("Start free trial") : t("See Pro")}
       </Link>
-      <button type="button" aria-label={t("Dismiss")} onClick={dismiss} className="rounded-lg p-1 text-muted hover:bg-surface">
+      <button type="button" aria-label={t("Dismiss")} onClick={dismiss} className="shrink-0 rounded-lg p-1 text-muted hover:bg-surface">
         <X className="size-4" />
       </button>
     </div>

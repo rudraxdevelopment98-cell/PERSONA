@@ -3,18 +3,44 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { BookOpen, Bookmark, Eye, Heart, UserPlus, UserCheck } from "lucide-react";
-import { coverAccent } from "@/lib/domain/moments";
+import { coverAccent, coverGradient } from "@/lib/domain/moments";
 import { likeStoryAction, saveStoryAction, followAuthorAction } from "@/app/(app)/stories-actions";
 import type { StoryCard as Card } from "@/lib/server/stories";
 import { cx } from "./ui";
 import { haptic } from "./motion";
 import { useT } from "@/lib/i18n/client";
 
-function Avatar({ name, emoji, size = "size-6" }: { name: string; emoji: string | null; size?: string }) {
-  return (
+function Avatar({ name, emoji, size = "size-6", ring = false }: { name: string; emoji: string | null; size?: string; ring?: boolean }) {
+  const inner = (
     <span className={cx("flex shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-extrabold text-ink", size)}>
       {emoji || name.slice(0, 1).toUpperCase()}
     </span>
+  );
+  if (!ring) return inner;
+  return (
+    <span className="inline-flex shrink-0 rounded-full bg-gradient-to-tr from-accent via-coral to-primary p-[2px]">
+      <span className="rounded-full border-2 border-surface">{inner}</span>
+    </span>
+  );
+}
+
+/** Rich gradient "cover art" with the title overlaid in white — the core of the
+ *  image-forward feed. Dark scrim + highlight keep white text legible on any hue. */
+function CoverArt({ cover, title, kind, parts, draft, className, titleClass }: { cover: string | null; title: string; kind?: string; parts?: number | null; draft?: boolean; className?: string; titleClass?: string }) {
+  const t = useT();
+  const [a, b] = coverGradient(cover);
+  return (
+    <div className={cx("relative isolate flex flex-col justify-end overflow-hidden", className)} style={{ backgroundImage: `linear-gradient(140deg, ${a}, ${b})` }}>
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(85% 60% at 82% 6%, rgba(255,255,255,.22), transparent 60%)" }} />
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(to top, rgba(0,0,0,.38), rgba(0,0,0,0) 62%)" }} />
+      {(kind === "series" || draft) && (
+        <div className="relative z-10 mb-1.5 flex flex-wrap gap-1.5">
+          {kind === "series" && <span className="w-fit rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">{t("Series · {0}", parts ?? 0)}</span>}
+          {draft && <span className="w-fit rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">{t("Draft")}</span>}
+        </div>
+      )}
+      <h3 className={cx("relative z-10 font-extrabold leading-snug text-white [text-wrap:balance] drop-shadow-sm", titleClass)}>{title}</h3>
+    </div>
   );
 }
 
@@ -81,20 +107,11 @@ export function FollowButton({ authorId, following: f0, className }: { authorId:
 }
 
 export function StoryCard({ card, canAct = true }: { card: Card; canAct?: boolean }) {
-  const t = useT();
-  const accent = coverAccent(card.cover);
   return (
     <Link href={`/stories/${card.id}`} className="group block">
-      <article className="rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:shadow-card" style={{ borderLeftWidth: 4, borderLeftColor: accent }}>
-        {(card.kind === "series" || card.status === "draft") && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {card.kind === "series" && <span className="rounded-full border px-2 py-0.5 text-[11px] font-bold" style={{ color: accent, borderColor: accent }}>{t("Series · {0}", card.parts)}</span>}
-            {card.status === "draft" && <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-bold text-muted">{t("Draft")}</span>}
-          </div>
-        )}
-        <h3 className="line-clamp-2 font-extrabold leading-snug text-ink">{card.title}</h3>
-        {card.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{card.summary}</p>}
-        <div className="mt-3 flex items-center gap-2">
+      <article className="overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-card">
+        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} draft={card.status === "draft"} className="aspect-[16/10] p-3.5" titleClass="text-base line-clamp-3" />
+        <div className="flex items-center gap-2 px-3.5 py-2.5">
           <Avatar name={card.author.name} emoji={card.author.avatar} />
           <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">{card.author.name}</span>
           <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
@@ -118,17 +135,12 @@ export function StoryGrid({ cards, empty }: { cards: Card[]; empty?: React.React
   );
 }
 
-/** A compact tile for the dense, two-up Explore grid. */
+/** A tall, image-forward tile for the dense, two-up Explore grid. */
 export function ExploreCard({ card }: { card: Card }) {
-  const t = useT();
-  const accent = coverAccent(card.cover);
   return (
     <Link href={`/stories/${card.id}`} className="group block">
       <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-card">
-        <div className="flex min-h-20 flex-col justify-end p-3" style={{ background: `${accent}12`, borderLeftWidth: 4, borderLeftColor: accent }}>
-          {card.kind === "series" && <span className="mb-1 w-fit rounded-full border px-1.5 py-0.5 text-[10px] font-bold" style={{ color: accent, borderColor: accent }}>{t("Series · {0}", card.parts)}</span>}
-          <h3 className="line-clamp-3 text-sm font-extrabold leading-snug text-ink">{card.title}</h3>
-        </div>
+        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} className="aspect-[4/5] p-3" titleClass="text-sm line-clamp-4" />
         <div className="flex items-center gap-1.5 px-3 py-2">
           <Avatar name={card.author.name} emoji={card.author.avatar} size="size-5" />
           <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-muted">{card.author.name}</span>
@@ -151,30 +163,28 @@ export function ExploreGrid({ cards, empty }: { cards: Card[]; empty?: React.Rea
 /** A large, single-column card for the Instagram-style home feed. */
 export function FeedCard({ card }: { card: Card }) {
   const t = useT();
-  const accent = coverAccent(card.cover);
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <article className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
       <div className="flex items-center gap-2.5 px-4 py-3">
-        <Avatar name={card.author.name} emoji={card.author.avatar} size="size-9" />
+        <Avatar name={card.author.name} emoji={card.author.avatar} size="size-9" ring />
         <Link href={card.author.username ? `/stories/by/${card.author.username}` : `/stories/${card.id}`} className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-ink">{card.author.name}</p>
           {card.author.username && <p className="truncate text-xs text-muted">@{card.author.username}</p>}
         </Link>
-        {card.kind === "series" && <span className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold" style={{ color: accent, borderColor: accent }}>{t("Series · {0}", card.parts)}</span>}
       </div>
       <Link href={`/stories/${card.id}`} className="group block">
-        <div className="relative flex min-h-36 flex-col justify-end border-y border-line p-4 transition group-hover:brightness-[0.98]" style={{ background: `${accent}12`, borderLeftWidth: 5, borderLeftColor: accent }}>
-          <h3 className="line-clamp-3 text-lg font-extrabold leading-snug text-ink">{card.title}</h3>
-          {card.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{card.summary}</p>}
-        </div>
+        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} className="min-h-48 p-5 transition group-active:brightness-95" titleClass="text-xl line-clamp-3" />
       </Link>
-      <div className="flex items-center gap-3 px-4 py-3">
-        <LikeButton storyId={card.id} liked={Boolean(card.liked)} likes={card.likes} />
-        <SaveButton storyId={card.id} saved={Boolean(card.saved)} />
-        <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
-        <Link href={`/stories/${card.id}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white transition active:scale-95">
-          <BookOpen className="size-4" /> {t("Read")}
-        </Link>
+      <div className="px-4 pb-3 pt-3">
+        {card.summary && <p className="mb-3 line-clamp-2 text-sm text-muted">{card.summary}</p>}
+        <div className="flex items-center gap-3">
+          <LikeButton storyId={card.id} liked={Boolean(card.liked)} likes={card.likes} />
+          <SaveButton storyId={card.id} saved={Boolean(card.saved)} />
+          <span className="inline-flex items-center gap-1 text-xs text-muted"><Eye className="size-3.5" /> {card.reads}</span>
+          <Link href={`/stories/${card.id}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white transition active:scale-95">
+            <BookOpen className="size-4" /> {t("Read")}
+          </Link>
+        </div>
       </div>
     </article>
   );
