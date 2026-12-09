@@ -21,6 +21,8 @@ export default async function Page() {
             coachJournalAccess={state.profile.coach_journal_access}
             language={state.profile.language}
             startDate={state.profile.programme_start_date}
+            gender={state.profile.gender ?? null}
+            dob={state.profile.date_of_birth ?? null}
           />
         </div>
       </Card>

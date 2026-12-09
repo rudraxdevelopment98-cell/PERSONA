@@ -1,4 +1,5 @@
 import type { Language } from "@/lib/domain/languages";
+import type { Gender } from "@/lib/domain/identity";
 import type { SessionVariety } from "./variety";
 import type { Dimension } from "@/lib/domain/dimensions";
 import type {
@@ -22,6 +23,9 @@ export type ProfileRow = {
   development_profile: DevelopmentProfile | null;
   roadmap: unknown;
   coach_journal_access: boolean;
+  gender?: Gender | null;
+  date_of_birth?: string | null;
+  onboarded_at?: string | null;
   learn_from_coach?: boolean | null;
   learn_from_journal?: boolean | null;
   language: Language;

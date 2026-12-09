@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { AppNav } from "@/components/app-nav";
 import { getGamification } from "@/lib/server/gamification";
 import { inviteInfo, unreadCount } from "@/lib/server/social";
@@ -10,6 +11,7 @@ import { ConsentBanner } from "./consent-banner";
 import { ProBanner } from "./pro-banner";
 import { VoiceLangProvider } from "@/components/voice-input";
 import { hasAcceptedLegal } from "@/lib/server/legal";
+import { isProfileComplete } from "@/lib/domain/identity";
 import { isFeatureHidden } from "@/lib/server/features";
 import { getT } from "@/lib/i18n/server";
 
@@ -25,6 +27,8 @@ async function pendingInvite() {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getT();
   const [{ state, user }, { stats, level }] = await Promise.all([getUserState(), getGamification()]);
+  // Mandatory identity: everyone must have name + gender + date of birth before the app.
+  if (!isProfileComplete(state.profile)) redirect("/onboarding");
   const [unread, invite, admin] = await Promise.all([unreadCount(user.id).catch(() => 0), pendingInvite(), isAdmin(user.id).catch(() => false)]);
   const adminReports = admin ? await openReportCount().catch(() => 0) : null;
   const plan = await getPlan(user.id).catch(() => null);

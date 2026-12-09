@@ -1855,5 +1855,16 @@
   "{0} coins/mo": "{0} કોઇન/મહિને",
   "Join · {0}/mo": "જોડાઓ · {0}/મહિને",
   "{0} coins now, then every month. You have {1} coins.": "અત્યારે {0} કોઇન, પછી દર મહિને. તમારી પાસે {1} કોઇન છે.",
-  "Confirm": "ખાતરી કરો"
+  "Confirm": "ખાતરી કરો",
+  "A few details about you": "તમારા વિશે થોડી વિગતો",
+  "Your name": "તમારું નામ",
+  "Gender": "જાતિ",
+  "Date of birth": "જન્મ તારીખ",
+  "You're {0}": "તમારી ઉંમર {0} છે",
+  "You can edit this later in Settings.": "તમે આ પછીથી Settings માં બદલી શકો છો.",
+  "Female": "સ્ત્રી",
+  "Male": "પુરુષ",
+  "Non-binary": "નોન-બાઈનરી",
+  "Prefer not to say": "કહેવા માંગતા નથી",
+  "This personalises your feed and keeps content age-appropriate. Your age and gender stay private - only your name is shown to others.": "આ તમારી feed ને personalise કરે છે અને content ને ઉંમર પ્રમાણે રાખે છે. તમારી ઉંમર અને જાતિ ખાનગી રહે છે - બીજાને ફક્ત તમારું નામ દેખાય છે."
 }

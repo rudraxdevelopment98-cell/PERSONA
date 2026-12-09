@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { LANGUAGE_IDS } from "@/lib/domain/languages";
+import { GENDER_IDS, dobError } from "@/lib/domain/identity";
 import { cookies } from "next/headers";
 
 async function rememberLang(lang: string) {
@@ -25,11 +26,17 @@ const schema = z.object({
   }, "Unknown timezone."),
   coach_journal_access: z.boolean(),
   language: z.enum(LANGUAGE_IDS),
+  gender: z.enum(GENDER_IDS as [string, ...string[]]).optional(),
+  date_of_birth: z.string().optional(),
 });
 
 export async function updateSettings(input: z.infer<typeof schema>): Promise<{ error?: string }> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid settings." };
+  if (parsed.data.date_of_birth) {
+    const dobErr = dobError(parsed.data.date_of_birth);
+    if (dobErr) return { error: dobErr };
+  }
   const { db, user } = await requireUser();
   const { error } = await db.from("profiles").update(parsed.data).eq("id", user.id);
   if (error) return { error: "Could not save settings." };

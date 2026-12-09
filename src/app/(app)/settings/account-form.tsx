@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Input, Label, Select, Spinner } from "@/components/ui";
 import { LANGUAGE_LABELS, type Language } from "@/lib/ai/prompts";
+import { GENDERS } from "@/lib/domain/identity";
 import { setLanguage, updateSettings } from "./actions";
 import { useT } from "@/lib/i18n/client";
 
@@ -15,11 +16,15 @@ export function AccountForm(props: {
   coachJournalAccess: boolean;
   startDate: string | null;
   language: Language;
+  gender: string | null;
+  dob: string | null;
 }) {
   const t = useT();
   const router = useRouter();
   const [name, setName] = useState(props.displayName);
   const [tz, setTz] = useState(props.timezone);
+  const [gender, setGender] = useState(props.gender ?? "");
+  const [dob, setDob] = useState(props.dob ?? "");
   const [language, setLang] = useState<Language>(props.language);
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const [switching, startSwitch] = useTransition();
@@ -35,6 +40,20 @@ export function AccountForm(props: {
       <div>
         <Label htmlFor="email">{t("Email")}</Label>
         <Input id="email" value={props.email} disabled />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="gender">{t("Gender")}</Label>
+          <Select id="gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+            {GENDERS.map((g) => (
+              <option key={g.id} value={g.id}>{t(g.label)}</option>
+            ))}
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="dob">{t("Date of birth")}</Label>
+          <Input id="dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
+        </div>
       </div>
       <div>
         <Label htmlFor="lang">{t("App language")}</Label>
@@ -73,7 +92,7 @@ export function AccountForm(props: {
         disabled={saving}
         onClick={() =>
           startSave(async () => {
-            const res = await updateSettings({ display_name: name, timezone: tz, coach_journal_access: props.coachJournalAccess, language });
+            const res = await updateSettings({ display_name: name, timezone: tz, coach_journal_access: props.coachJournalAccess, language, gender: gender || undefined, date_of_birth: dob || undefined });
             setMsg(res.error ? { tone: "danger", text: res.error } : { tone: "success", text: t("Saved.") });
           })
         }
