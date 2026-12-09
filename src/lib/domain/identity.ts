@@ -64,3 +64,36 @@ export function profileAgeBand(p: IdentityLike | null | undefined): AgeBand | nu
   const age = computeAge(p.date_of_birth);
   return Number.isNaN(age) ? null : ageBand(age);
 }
+
+// ---- content ratings (age-gated content) ---------------------------------
+
+export type ContentRating = "everyone" | "teen" | "mature";
+export const CONTENT_RATING_IDS: ContentRating[] = ["everyone", "teen", "mature"];
+const RATING_ORDER: ContentRating[] = ["everyone", "teen", "mature"];
+
+/** Author-facing rating options. "mature" means mature THEMES (romance, dark,
+ *  intense) with no explicit sexual content — it is shown to adults only. */
+export const CONTENT_RATINGS: { id: ContentRating; label: string; hint: string }[] = [
+  { id: "everyone", label: "Everyone", hint: "Suitable for all ages." },
+  { id: "teen", label: "Teen (13+)", hint: "Mild themes - some conflict, light romance." },
+  { id: "mature", label: "Mature (18+)", hint: "Mature themes only. No explicit or sexual content." },
+];
+
+/** Ratings a viewer in this age band is allowed to see. Unknown/anonymous → safest. */
+export function allowedRatingsFor(band: AgeBand | null): ContentRating[] {
+  if (band === "adult") return ["everyone", "teen", "mature"];
+  if (band === "teen") return ["everyone", "teen"];
+  return ["everyone"];
+}
+
+/** The highest rating an author in this band may publish at. */
+export function maxAuthorRating(band: AgeBand | null): ContentRating {
+  return band === "adult" ? "mature" : band === "teen" ? "teen" : "everyone";
+}
+
+/** Clamp a requested rating to what this author's age band allows. */
+export function clampRating(requested: unknown, band: AgeBand | null): ContentRating {
+  const r = (CONTENT_RATING_IDS as string[]).includes(requested as string) ? (requested as ContentRating) : "everyone";
+  const max = maxAuthorRating(band);
+  return RATING_ORDER.indexOf(r) > RATING_ORDER.indexOf(max) ? max : r;
+}

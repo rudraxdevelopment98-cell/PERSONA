@@ -7,13 +7,14 @@ import { Button, Input, Select, Textarea, cx } from "@/components/ui";
 import { COVERS } from "@/lib/domain/moments";
 import { LANGUAGES } from "@/lib/domain/languages";
 import { StoryCover } from "@/components/stories";
+import { CONTENT_RATINGS, type ContentRating } from "@/lib/domain/identity";
 import { createStoryAction, updateStoryAction, savePartAction, deletePartAction, publishStoryAction, assistAction } from "../stories-actions";
 import { useT } from "@/lib/i18n/client";
 
 type Part = { id?: string; title: string; body: string; isLocked?: boolean };
-type Initial = { id: string; title: string; summary: string; cover: string | null; language: string; tags: string[]; kind: "story" | "series"; parts: Part[] } | null;
+type Initial = { id: string; title: string; summary: string; cover: string | null; language: string; tags: string[]; kind: "story" | "series"; rating?: ContentRating; parts: Part[] } | null;
 
-export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; defaultLanguage: string }) {
+export function StoryEditor({ initial, defaultLanguage, canMature = false }: { initial: Initial; defaultLanguage: string; canMature?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [storyId, setStoryId] = useState<string | null>(initial?.id ?? null);
@@ -23,6 +24,7 @@ export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; de
   const [language, setLanguage] = useState(initial?.language ?? defaultLanguage);
   const [tags, setTags] = useState((initial?.tags ?? []).join(", "));
   const [kind, setKind] = useState<"story" | "series">(initial?.kind ?? "story");
+  const [rating, setRating] = useState<ContentRating>(initial?.rating ?? "everyone");
   const [parts, setParts] = useState<Part[]>(initial?.parts?.length ? initial.parts : [{ title: "", body: "" }]);
   const [notes, setNotes] = useState("");
   const [showNotes, setShowNotes] = useState(!initial);
@@ -80,7 +82,7 @@ export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; de
   async function saveAll(): Promise<string | null> {
     setError(null);
     if (!title.trim()) { setError(t("Give your story a title.")); return null; }
-    const meta = { title, summary, cover, language, tags: tags.split(",").map((x) => x.trim()).filter(Boolean), kind };
+    const meta = { title, summary, cover, language, tags: tags.split(",").map((x) => x.trim()).filter(Boolean), kind, rating };
     let id = storyId;
     if (!id) {
       const r = await createStoryAction(meta);
@@ -181,6 +183,27 @@ export function StoryEditor({ initial, defaultLanguage }: { initial: Initial; de
               </button>
             ))}
           </div>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-semibold">{t("Audience")}</label>
+          <div className="flex flex-wrap gap-2">
+            {CONTENT_RATINGS.map((r) => {
+              const locked = r.id === "mature" && !canMature;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => setRating(r.id)}
+                  className={cx("rounded-full border px-3 py-1.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50", rating === r.id ? "border-accent bg-accent-soft text-accent" : "border-line hover:border-line-strong")}
+                >
+                  {t(r.label)}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-muted">{t(CONTENT_RATINGS.find((r) => r.id === rating)?.hint ?? "")}</p>
+          {!canMature && <p className="mt-1 text-xs text-muted">{t("Only adults (18+) can publish Mature stories.")}</p>}
         </div>
       </section>
 

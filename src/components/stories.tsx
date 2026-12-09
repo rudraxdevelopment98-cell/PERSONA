@@ -26,13 +26,14 @@ function Avatar({ name, emoji, size = "size-6", ring = false }: { name: string; 
 
 /** Rich gradient "cover art" with the title overlaid in white — the core of the
  *  image-forward feed. Dark scrim + highlight keep white text legible on any hue. */
-function CoverArt({ cover, title, kind, parts, draft, className, titleClass }: { cover: string | null; title: string; kind?: string; parts?: number | null; draft?: boolean; className?: string; titleClass?: string }) {
+function CoverArt({ cover, title, kind, parts, draft, rating, className, titleClass }: { cover: string | null; title: string; kind?: string; parts?: number | null; draft?: boolean; rating?: string; className?: string; titleClass?: string }) {
   const t = useT();
   const [a, b] = coverGradient(cover);
   return (
     <div className={cx("relative isolate flex flex-col justify-end overflow-hidden", className)} style={{ backgroundImage: `linear-gradient(140deg, ${a}, ${b})` }}>
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(85% 60% at 82% 6%, rgba(255,255,255,.22), transparent 60%)" }} />
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(to top, rgba(0,0,0,.38), rgba(0,0,0,0) 62%)" }} />
+      {rating === "mature" && <span className="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">{t("18+")}</span>}
       {(kind === "series" || draft) && (
         <div className="relative z-10 mb-1.5 flex flex-wrap gap-1.5">
           {kind === "series" && <span className="w-fit rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">{t("Series · {0}", parts ?? 0)}</span>}
@@ -110,7 +111,7 @@ export function StoryCard({ card, canAct = true }: { card: Card; canAct?: boolea
   return (
     <Link href={`/stories/${card.id}`} className="group block">
       <article className="overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-card">
-        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} draft={card.status === "draft"} className="aspect-[16/10] p-3.5" titleClass="text-base line-clamp-3" />
+        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} draft={card.status === "draft"} rating={card.rating} className="aspect-[16/10] p-3.5" titleClass="text-base line-clamp-3" />
         <div className="flex items-center gap-2 px-3.5 py-2.5">
           <Avatar name={card.author.name} emoji={card.author.avatar} />
           <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">{card.author.name}</span>
@@ -140,7 +141,7 @@ export function ExploreCard({ card }: { card: Card }) {
   return (
     <Link href={`/stories/${card.id}`} className="group block">
       <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-card">
-        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} className="aspect-[4/5] p-3" titleClass="text-sm line-clamp-4" />
+        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} rating={card.rating} className="aspect-[4/5] p-3" titleClass="text-sm line-clamp-4" />
         <div className="flex items-center gap-1.5 px-3 py-2">
           <Avatar name={card.author.name} emoji={card.author.avatar} size="size-5" />
           <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-muted">{card.author.name}</span>
@@ -173,7 +174,7 @@ export function FeedCard({ card }: { card: Card }) {
         </Link>
       </div>
       <Link href={`/stories/${card.id}`} className="group block">
-        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} className="min-h-48 p-5 transition group-active:brightness-95" titleClass="text-xl line-clamp-3" />
+        <CoverArt cover={card.cover} title={card.title} kind={card.kind} parts={card.parts} rating={card.rating} className="min-h-48 p-5 transition group-active:brightness-95" titleClass="text-xl line-clamp-3" />
       </Link>
       <div className="px-4 pb-3 pt-3">
         {card.summary && <p className="mb-3 line-clamp-2 text-sm text-muted">{card.summary}</p>}

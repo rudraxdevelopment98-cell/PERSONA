@@ -1866,5 +1866,14 @@
   "Male": "पुरुष",
   "Non-binary": "नॉन-बाइनरी",
   "Prefer not to say": "बताना नहीं चाहते",
-  "This personalises your feed and keeps content age-appropriate. Your age and gender stay private - only your name is shown to others.": "यह आपकी feed को personalise करता है और content को उम्र के अनुसार रखता है। आपकी उम्र और लिंग निजी रहते हैं - दूसरों को सिर्फ़ आपका नाम दिखता है।"
+  "This personalises your feed and keeps content age-appropriate. Your age and gender stay private - only your name is shown to others.": "यह आपकी feed को personalise करता है और content को उम्र के अनुसार रखता है। आपकी उम्र और लिंग निजी रहते हैं - दूसरों को सिर्फ़ आपका नाम दिखता है।",
+  "Audience": "दर्शक",
+  "Only adults (18+) can publish Mature stories.": "सिर्फ़ वयस्क (18+) Mature कहानियाँ publish कर सकते हैं।",
+  "18+": "18+",
+  "Everyone": "सभी के लिए",
+  "Teen (13+)": "किशोर (13+)",
+  "Mature (18+)": "वयस्क (18+)",
+  "Suitable for all ages.": "सभी उम्र के लिए उपयुक्त।",
+  "Mild themes - some conflict, light romance.": "हल्के themes - थोड़ा conflict, हल्का romance।",
+  "Mature themes only. No explicit or sexual content.": "सिर्फ़ mature themes। कोई explicit या यौन सामग्री नहीं।"
 }

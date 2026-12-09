@@ -1,5 +1,6 @@
 import "server-only";
 import { getPool } from "@/lib/db/pool";
+import { type AgeBand, type ContentRating, allowedRatingsFor, clampRating, profileAgeBand } from "@/lib/domain/identity";
 
 /**
  * PERSONA Stories — creator library (Phase 1: publish, read, discover, engage).
@@ -8,6 +9,13 @@ import { getPool } from "@/lib/db/pool";
  * and edits are limited to their author. No money here — `is_locked` stays false.
  */
 const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await getPool().query(sql, params)).rows as T[];
+
+/** A user's age band from their stored DOB (null for anonymous / no DOB). */
+async function bandOf(userId: string | null): Promise<AgeBand | null> {
+  if (!userId) return null;
+  const [p] = await q<{ dob: string | null }>("select date_of_birth as dob from public.profiles where id = $1", [userId]);
+  return p ? profileAgeBand({ date_of_birth: p.dob }) : null;
+}
 
 export class StoryError extends Error {}
 
@@ -21,6 +29,7 @@ export type StoryCard = {
   tags: string[];
   kind: "story" | "series";
   status: "draft" | "published" | "removed";
+  rating: ContentRating;
   reads: number;
   likes: number;
   parts: number;
@@ -49,6 +58,7 @@ const toCard = (r: Record<string, unknown>): StoryCard => ({
   tags: (r.tags as string[]) ?? [],
   kind: r.kind as "story" | "series",
   status: r.status as StoryCard["status"],
+  rating: ((r.rating as ContentRating) ?? "everyone"),
   reads: Number(r.reads ?? 0),
   likes: Number(r.likes ?? 0),
   parts: Number(r.parts ?? 0),
@@ -63,23 +73,25 @@ const partsCount = `(select count(*)::int from public.story_parts sp where sp.st
 
 // ---- authoring -----------------------------------------------------------
 
-export async function createStory(authorId: string, data: { title: string; summary?: string; cover?: string; language?: string; tags?: unknown; kind?: string }): Promise<string> {
+export async function createStory(authorId: string, data: { title: string; summary?: string; cover?: string; language?: string; tags?: unknown; kind?: string; rating?: string }): Promise<string> {
   const title = clamp(data.title, TITLE_MAX);
   if (!title) throw new StoryError("Give your story a title.");
   const kind = data.kind === "series" ? "series" : "story";
+  const rating = clampRating(data.rating, await bandOf(authorId));
   const [r] = await q<{ id: string }>(
-    "insert into public.stories (author_id, title, summary, cover, language, tags, kind) values ($1,$2,$3,$4,$5,$6,$7) returning id",
-    [authorId, title, clamp(data.summary, SUMMARY_MAX) || null, clamp(data.cover, 24) || null, clamp(data.language, 12) || "en", cleanTags(data.tags), kind],
+    "insert into public.stories (author_id, title, summary, cover, language, tags, kind, rating) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id",
+    [authorId, title, clamp(data.summary, SUMMARY_MAX) || null, clamp(data.cover, 24) || null, clamp(data.language, 12) || "en", cleanTags(data.tags), kind, rating],
   );
   return r.id;
 }
 
-export async function updateStory(authorId: string, storyId: string, data: { title?: string; summary?: string; cover?: string; language?: string; tags?: unknown }): Promise<void> {
+export async function updateStory(authorId: string, storyId: string, data: { title?: string; summary?: string; cover?: string; language?: string; tags?: unknown; rating?: string }): Promise<void> {
   const own = await q("select 1 from public.stories where id = $1 and author_id = $2", [storyId, authorId]);
   if (!own.length) throw new StoryError("Story not found.");
+  const rating = clampRating(data.rating, await bandOf(authorId));
   await q(
-    `update public.stories set title = coalesce($3, title), summary = $4, cover = $5, language = coalesce($6, language), tags = $7, updated_at = now() where id = $1 and author_id = $2`,
-    [storyId, authorId, data.title != null ? clamp(data.title, TITLE_MAX) || null : null, clamp(data.summary, SUMMARY_MAX) || null, clamp(data.cover, 24) || null, data.language != null ? clamp(data.language, 12) : null, cleanTags(data.tags)],
+    `update public.stories set title = coalesce($3, title), summary = $4, cover = $5, language = coalesce($6, language), tags = $7, rating = $8, updated_at = now() where id = $1 and author_id = $2`,
+    [storyId, authorId, data.title != null ? clamp(data.title, TITLE_MAX) || null : null, clamp(data.summary, SUMMARY_MAX) || null, clamp(data.cover, 24) || null, data.language != null ? clamp(data.language, 12) : null, cleanTags(data.tags), rating],
   );
 }
 
@@ -148,6 +160,8 @@ export async function getForRead(viewerId: string | null, storyId: string): Prom
   if (!s) return null;
   const isAuthor = viewerId != null && s.author_id === viewerId;
   if (s.status !== "published" && !isAuthor) return null;
+  // Age gate: non-authors may only open a story their age band allows.
+  if (!isAuthor && !allowedRatingsFor(await bandOf(viewerId)).includes((s.rating as ContentRating) ?? "everyone")) return null;
   const parts = await q<Record<string, unknown>>(
     `select id, idx, title, body, is_locked, status from public.story_parts where story_id = $1 ${isAuthor ? "" : "and status = 'published'"} order by idx`,
     [storyId],
@@ -178,6 +192,8 @@ export async function discover(viewerId: string | null, opts: { tab?: string; ta
   const where: string[] = ["s.status = 'published'"];
   const params: unknown[] = [viewerId];
   const add = (v: unknown) => params.push(v);
+  // Age gate: only show ratings the viewer's age band allows.
+  add(allowedRatingsFor(await bandOf(viewerId))); where.push(`s.rating = any($${params.length})`);
   if (opts.tag) { add(opts.tag.toLowerCase()); where.push(`s.tags @> array[$${params.length}]`); }
   if (opts.language) { add(opts.language); where.push(`s.language = $${params.length}`); }
   if (opts.q) { add(`%${opts.q.trim().slice(0, 60)}%`); where.push(`(s.title ilike $${params.length} or s.summary ilike $${params.length})`); }
@@ -215,8 +231,8 @@ export async function savedStories(userId: string): Promise<StoryCard[]> {
   const rows = await q<Record<string, unknown>>(
     `select s.*, ${partsCount}, ${AUTHOR_COLS}, true as saved from public.stories s
      join public.story_saves sv on sv.story_id = s.id and sv.user_id = $1
-     join public.profiles p on p.id = s.author_id where s.status = 'published' order by sv.created_at desc`,
-    [userId],
+     join public.profiles p on p.id = s.author_id where s.status = 'published' and s.rating = any($2) order by sv.created_at desc`,
+    [userId, allowedRatingsFor(await bandOf(userId))],
   );
   return rows.map(toCard);
 }
@@ -232,11 +248,14 @@ export async function authorByUsername(username: string): Promise<{ id: string; 
   return { id: p.id as string, name: p.name as string, username: (p.username as string) ?? null, avatar: (p.avatar as string) ?? null, cover: (p.cover as string) ?? null, bio: (p.bio as string) ?? null, followers: Number(p.followers ?? 0) };
 }
 
-export async function authorStories(authorId: string): Promise<StoryCard[]> {
+/** An author's published stories. When a `viewerId` other than the author is
+ *  given, results are age-gated to what that viewer may see. */
+export async function authorStories(authorId: string, viewerId?: string | null): Promise<StoryCard[]> {
+  const gate = viewerId && viewerId !== authorId;
   const rows = await q<Record<string, unknown>>(
     `select s.*, ${partsCount}, ${AUTHOR_COLS} from public.stories s join public.profiles p on p.id = s.author_id
-     where s.author_id = $1 and s.status = 'published' order by s.published_at desc`,
-    [authorId],
+     where s.author_id = $1 and s.status = 'published'${gate ? " and s.rating = any($2)" : ""} order by s.published_at desc`,
+    gate ? [authorId, allowedRatingsFor(await bandOf(viewerId))] : [authorId],
   );
   return rows.map(toCard);
 }

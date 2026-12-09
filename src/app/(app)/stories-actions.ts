@@ -29,7 +29,7 @@ const wrap = async <T>(fn: (user: { id: string }) => Promise<T>): Promise<{ data
 };
 
 export async function createStoryAction(input: unknown) {
-  const s = z.object({ title: z.string(), summary: z.string().optional(), cover: z.string().optional(), language: z.string().optional(), tags: z.array(z.string()).optional(), kind: z.string().optional() }).safeParse(input);
+  const s = z.object({ title: z.string(), summary: z.string().optional(), cover: z.string().optional(), language: z.string().optional(), tags: z.array(z.string()).optional(), kind: z.string().optional(), rating: z.string().optional() }).safeParse(input);
   if (!s.success) return { error: "Check the story details." };
   return wrap(async (u) => {
     const id = await stories.createStory(u.id, s.data);
@@ -39,7 +39,7 @@ export async function createStoryAction(input: unknown) {
 }
 
 export async function updateStoryAction(storyId: string, input: unknown) {
-  const s = z.object({ title: z.string().optional(), summary: z.string().optional(), cover: z.string().optional(), language: z.string().optional(), tags: z.array(z.string()).optional() }).safeParse(input);
+  const s = z.object({ title: z.string().optional(), summary: z.string().optional(), cover: z.string().optional(), language: z.string().optional(), tags: z.array(z.string()).optional(), rating: z.string().optional() }).safeParse(input);
   if (!s.success) return { error: "Check the story details." };
   return wrap(async (u) => { await stories.updateStory(u.id, storyId, s.data); revalidatePath(`/stories/${storyId}`); return { ok: true }; });
 }

@@ -22,7 +22,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ usernam
   const author = await authorByUsername(username);
   if (!author) notFound();
   const [stories, followRows] = await Promise.all([
-    authorStories(author.id),
+    authorStories(author.id, user.id),
     getPool().query("select 1 from public.story_follows where follower_id = $1 and author_id = $2", [user.id, author.id]),
   ]);
   const following = followRows.rows.length > 0;
