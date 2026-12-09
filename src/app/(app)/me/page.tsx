@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, Dumbbell, Fingerprint, Gauge, Gem, Map, NotebookPen, PenLine, Play, Settings, Target, TrendingUp, Trophy, Users } from "lucide-react";
+import { BookOpen, ClipboardList, Dumbbell, Fingerprint, Gauge, Gem, Map, NotebookPen, PenLine, Play, Settings, Target, TrendingUp, Trophy, Users, UsersRound } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { IconTile, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -26,6 +26,7 @@ const GROWTH = [
 ];
 
 const QUICK = [
+  { href: "/circles", label: "Circles", icon: UsersRound, tone: "sky" as const },
   { href: "/achievements", label: "Achievements", icon: Trophy, tone: "sun" as const },
   { href: "/journal", label: "Journal", icon: NotebookPen, tone: "sky" as const },
   { href: "/me/persona", label: "My persona", icon: Fingerprint, tone: "primary" as const },

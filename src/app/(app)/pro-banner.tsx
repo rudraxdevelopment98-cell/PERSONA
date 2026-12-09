@@ -10,9 +10,10 @@ const KEY = "p90-pro-banner-until";
 const SNOOZE_DAYS = 7;
 
 /**
- * A gentle, dismissible "Go Pro" banner for free users, shown on app open.
- * Dismissing it snoozes the banner for a week (per device); it never shows to
- * Pro users or on the pricing page itself. State is best-effort localStorage.
+ * A gentle, dismissible "Go Pro" banner for free users, shown only on the home
+ * feed (the Stories feed, or the dashboard when Stories is off) so it doesn't
+ * follow the user around the app. Dismissing it snoozes the banner for a week
+ * (per device); it never shows to Pro users. State is best-effort localStorage.
  */
 export function ProBanner({ trialAvailable }: { trialAvailable: boolean }) {
   const t = useT();
@@ -28,7 +29,8 @@ export function ProBanner({ trialAvailable }: { trialAvailable: boolean }) {
     }
   }, []);
 
-  if (!show || pathname?.startsWith("/pricing") || pathname?.startsWith("/welcome") || pathname?.startsWith("/settings")) return null;
+  // Home-feed only: the Stories feed (/stories exactly) or the dashboard (legacy home).
+  if (!show || (pathname !== "/stories" && pathname !== "/dashboard")) return null;
 
   const dismiss = () => {
     setShow(false);
