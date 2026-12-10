@@ -1875,5 +1875,14 @@
   "Mature (18+)": "પુખ્ત (18+)",
   "Suitable for all ages.": "બધી ઉંમર માટે યોગ્ય.",
   "Mild themes - some conflict, light romance.": "હળવા themes - થોડો સંઘર્ષ, હળવું romance.",
-  "Mature themes only. No explicit or sexual content.": "ફક્ત mature themes. કોઈ explicit કે જાતીય સામગ્રી નથી."
+  "Mature themes only. No explicit or sexual content.": "ફક્ત mature themes. કોઈ explicit કે જાતીય સામગ્રી નથી.",
+  "Messages": "સંદેશા",
+  "Messages, {0} unread": "સંદેશા, {0} વંચાયા નથી",
+  "Say hello": "હેલો કહો",
+  "Message requests": "સંદેશ વિનંતીઓ",
+  "{0} from people you don't follow": "{0} તમે ફૉલો ન કરતા લોકો તરફથી",
+  "No messages yet": "હજી કોઈ સંદેશ નથી",
+  "Open someone's profile and tap Message to start a conversation.": "કોઈની પ્રોફાઇલ ખોલો અને વાતચીત શરૂ કરવા સંદેશ પર ટૅપ કરો.",
+  "{0} wants to send you a message.": "{0} તમને સંદેશ મોકલવા માંગે છે.",
+  "Message…": "સંદેશ…"
 }

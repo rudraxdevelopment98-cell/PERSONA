@@ -11,6 +11,7 @@ export type FeatureId =
   | "journal"
   | "circles"
   | "races"
+  | "messaging"
   | "goals"
   | "cockpit"
   | "discover"
@@ -39,6 +40,7 @@ export const FEATURES: FeatureDef[] = [
   { id: "circles", label: "Circles", group: "Social", description: "Small private groups with shared progress.", routes: ["/circles"] },
   { id: "races", label: "Races", group: "Social", description: "Timed friendly competitions.", routes: ["/races"] },
   { id: "discover", label: "Discover people", group: "Social", description: "Search users and see suggestions.", routes: ["/u"] },
+  { id: "messaging", label: "Direct messages", group: "Social", description: "Instagram-style 1:1 chat. Messages from people you don't follow go to message requests.", routes: ["/messages"] },
   { id: "stories", label: "PERSONA Stories", group: "Social", description: "Creator library: people write & publish their own stories, others read. (Monetization comes later.)", routes: ["/stories"], defaultHidden: true },
   { id: "memberships", label: "Creator memberships", group: "Monetization", description: "Readers pay a creator a monthly coin membership to read all their premium parts; the creator keeps 70%.", routes: [] },
   { id: "sponsors", label: "Sponsors & advertising", group: "Monetization", description: "Sponsor cards in-app and the public “advertise with us” page.", routes: ["/advertise"], defaultHidden: true },

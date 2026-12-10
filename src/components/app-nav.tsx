@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Dumbbell, Flame, Gem, Home, LogOut, Play, Plus, Search, ShieldCheck, TrendingUp } from "lucide-react";
+import { Bell, Dumbbell, Flame, Gem, Home, LogOut, MessageCircle, Play, Plus, Search, ShieldCheck, TrendingUp } from "lucide-react";
 import { Logo } from "./logo";
 import { LanguageMenu } from "./language-menu";
 import type { Language } from "@/lib/ai/prompts";
@@ -71,6 +71,16 @@ function BellLink({ unread }: { unread: number }) {
   );
 }
 
+function DmLink({ unread }: { unread: number }) {
+  const t = useT();
+  return (
+    <Link href="/messages" aria-label={unread > 0 ? t("Messages, {0} unread", unread) : t("Messages")} title={t("Messages")} className="relative rounded-full p-2 text-muted transition-colors hover:bg-primary-soft hover:text-ink">
+      <MessageCircle className="size-5" />
+      <Bubble n={unread} />
+    </Link>
+  );
+}
+
 export function AppNav({
   name,
   day,
@@ -81,6 +91,8 @@ export function AppNav({
   pro = false,
   storeApp = false,
   stories = false,
+  messaging = false,
+  dmUnread = 0,
 }: {
   name: string;
   day: number;
@@ -94,6 +106,9 @@ export function AppNav({
   storeApp?: boolean;
   /** When the Stories feature is on, show the Instagram-style layout. */
   stories?: boolean;
+  /** When Direct messages are on, show the DM entry points. */
+  messaging?: boolean;
+  dmUnread?: number;
 }) {
   const t = useT();
   const path = usePathname();
@@ -101,6 +116,7 @@ export function AppNav({
   const homeHref = TABS[0].href;
   const activeHref = resolveActive(TABS, path);
   const extra = [
+    ...(messaging ? [{ href: "/messages", label: "Messages", icon: MessageCircle }] : []),
     ...(pro || storeApp ? [] : [{ href: "/pricing", label: "Go Pro", icon: Gem }]),
     ...(adminReports == null ? [] : [{ href: "/admin", label: "Admin", icon: ShieldCheck }]),
   ];
@@ -209,6 +225,7 @@ export function AppNav({
             <Flame className={`size-3.5 ${stats.streak > 0 ? "flame" : ""}`} /> {stats.streak}
           </Link>
           <LanguageMenu value={language} />
+          {messaging && <DmLink unread={dmUnread} />}
           <BellLink unread={unread} />
         </div>
       </header>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpen } from "lucide-react";
+import { ArrowLeft, BookOpen, MessageCircle } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { StoryGrid, FollowButton, StoryCover } from "@/components/stories";
 import { MemberButton } from "@/components/member-button";
@@ -29,6 +29,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ usernam
   const isMe = author.id === user.id;
 
   const membersEnabled = !isMe && !(await isFeatureHidden("memberships"));
+  const messagingOn = !isMe && !(await isFeatureHidden("messaging"));
   const [offer, member, mem, wallet] = await Promise.all([
     membersEnabled ? getActiveOffer(author.id) : Promise.resolve(null),
     membersEnabled ? isMember(user.id, author.id) : Promise.resolve(false),
@@ -52,6 +53,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ usernam
           </div>
           {!isMe && (
             <div className="flex items-center gap-2">
+              {messagingOn && <Link href={`/messages/${author.id}`} aria-label={t("Message")} className="inline-flex items-center gap-1.5 rounded-full border-2 border-line px-3.5 py-1.5 text-sm font-bold text-ink transition hover:bg-bg active:scale-95"><MessageCircle className="size-4" /> {t("Message")}</Link>}
               {memberInfo && <MemberButton authorId={author.id} authorName={author.name} info={memberInfo} />}
               <FollowButton authorId={author.id} following={following} />
             </div>

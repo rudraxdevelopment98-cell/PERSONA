@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Flame, Lock, Sparkles, Trophy } from "lucide-react";
+import { ArrowLeft, Flame, Lock, MessageCircle, Sparkles, Trophy } from "lucide-react";
 import { FaceAvatar } from "@/components/moments";
 import { ConnectButton } from "@/components/discover";
 import { Card } from "@/components/ui";
@@ -9,7 +9,7 @@ import { friendState } from "@/lib/server/social";
 import { coverBg } from "@/lib/domain/moments";
 import { DIMENSION_META, type Dimension } from "@/lib/domain/dimensions";
 import { getT } from "@/lib/i18n/server";
-import { gateFeature } from "@/lib/server/features";
+import { gateFeature, isFeatureHidden } from "@/lib/server/features";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     );
   }
   const state = await friendState(user.id, p.id);
+  const messagingOn = !p.isSelf && !(await isFeatureHidden("messaging"));
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -46,7 +47,10 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         <div className="px-5 pb-5">
           <div className="-mt-10 flex items-end justify-between gap-3">
             <FaceAvatar name={p.name} emoji={p.avatar_emoji} cover={p.cover} size="xl" className="ring-4 ring-surface" />
-            <div className="pb-1">{!p.isSelf && <ConnectButton otherId={p.id} state={state} />}</div>
+            <div className="flex items-center gap-2 pb-1">
+              {messagingOn && <Link href={`/messages/${p.id}`} aria-label={t("Message")} className="inline-flex size-9 items-center justify-center rounded-full border border-line text-ink transition hover:bg-bg active:scale-95"><MessageCircle className="size-4" /></Link>}
+              {!p.isSelf && <ConnectButton otherId={p.id} state={state} />}
+            </div>
           </div>
           <h1 className="mt-3 text-xl font-extrabold">{p.name}</h1>
           <p className="text-sm text-muted">@{p.username}{!p.isPublic && (p.isSelf || p.isFriend) ? ` · ${t("Private profile")}` : ""}</p>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AppNav } from "@/components/app-nav";
 import { getGamification } from "@/lib/server/gamification";
 import { inviteInfo, unreadCount } from "@/lib/server/social";
+import { unreadDmCount } from "@/lib/server/messaging";
 import { isAdmin, openReportCount } from "@/lib/server/admin";
 import { getPlan } from "@/lib/server/plan";
 import { getUserState } from "@/lib/server/state";
@@ -36,6 +37,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const storeApp = (await cookies()).get("p90_store")?.value === "play";
   const agreed = await hasAcceptedLegal(user.id).catch(() => true);
   const storiesOn = !(await isFeatureHidden("stories").catch(() => true));
+  const messagingOn = !(await isFeatureHidden("messaging").catch(() => true));
+  const dmUnread = messagingOn ? await unreadDmCount(user.id).catch(() => 0) : 0;
   return (
     <VoiceLangProvider lang={state.profile.language}>
     <div className="min-h-screen">
@@ -48,6 +51,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         pro={plan?.plan === "pro"}
         storeApp={storeApp}
         stories={storiesOn}
+        messaging={messagingOn}
+        dmUnread={dmUnread}
         stats={{ level: level.level, levelName: level.name, progress: level.progress, toNext: level.toNext, xp: stats.xp, streak: stats.streak }}
       />
       <main className="lg:pl-60">
