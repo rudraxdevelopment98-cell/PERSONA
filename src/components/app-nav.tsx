@@ -217,7 +217,7 @@ export function AppNav({
         className="pointer-events-none sticky top-0 z-30 px-3 lg:hidden"
         style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
       >
-        <div className="pointer-events-auto flex h-12 items-center justify-between gap-2 rounded-full border border-line/40 bg-bg/60 px-3 shadow-[0_6px_24px_-10px_rgba(15,23,42,0.45)] ring-1 ring-white/10 backdrop-blur-2xl min-[380px]:px-4">
+        <div className="pointer-events-auto flex h-12 items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 min-[380px]:px-4">
           <Link href={homeHref} aria-label={t("Home")}>
             <Logo />
           </Link>
@@ -238,7 +238,7 @@ export function AppNav({
         style={{ paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))" }}
         aria-label={t("Main")}
       >
-        <div className="pointer-events-auto grid h-16 w-full max-w-sm grid-cols-5 items-center rounded-[1.9rem] border border-line/40 bg-surface/60 px-1.5 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.5)] ring-1 ring-white/10 backdrop-blur-2xl">
+        <div className="pointer-events-auto grid h-16 w-full max-w-sm grid-cols-5 items-center rounded-[1.9rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150">
           {TABS.map((it) => {
             const active = activeHref === it.href;
             const hero = Boolean(it.hero);
