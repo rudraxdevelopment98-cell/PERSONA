@@ -212,31 +212,33 @@ export function AppNav({
         </div>
       </aside>
 
-      {/* Mobile top bar */}
+      {/* Mobile top bar — floating liquid-glass pill */}
       <header
-        className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-bg/80 px-3 backdrop-blur-xl min-[380px]:px-4 lg:hidden"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
+        className="pointer-events-none sticky top-0 z-30 px-3 lg:hidden"
+        style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
       >
-        <Link href={homeHref} aria-label={t("Home")}>
-          <Logo />
-        </Link>
-        <div className="flex items-center gap-0.5">
-          <Link href="/achievements" aria-label={t("{0}-day streak", stats.streak)} className="mr-1 inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-warning">
-            <Flame className={`size-3.5 ${stats.streak > 0 ? "flame" : ""}`} /> {stats.streak}
+        <div className="pointer-events-auto flex h-12 items-center justify-between gap-2 rounded-full border border-line/40 bg-bg/60 px-3 shadow-[0_6px_24px_-10px_rgba(15,23,42,0.45)] ring-1 ring-white/10 backdrop-blur-2xl min-[380px]:px-4">
+          <Link href={homeHref} aria-label={t("Home")}>
+            <Logo />
           </Link>
-          <LanguageMenu value={language} />
-          {messaging && <DmLink unread={dmUnread} />}
-          <BellLink unread={unread} />
+          <div className="flex items-center gap-0.5">
+            <Link href="/achievements" aria-label={t("{0}-day streak", stats.streak)} className="mr-1 inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-warning">
+              <Flame className={`size-3.5 ${stats.streak > 0 ? "flame" : ""}`} /> {stats.streak}
+            </Link>
+            <LanguageMenu value={language} />
+            {messaging && <DmLink unread={dmUnread} />}
+            <BellLink unread={unread} />
+          </div>
         </div>
       </header>
 
-      {/* Mobile tab bar: icons only, today's session in the middle */}
+      {/* Mobile tab bar — floating liquid-glass pill, today's session in the middle */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-surface/95 backdrop-blur-xl lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 lg:hidden"
+        style={{ paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))" }}
         aria-label={t("Main")}
       >
-        <div className="mx-auto grid h-14 max-w-md grid-cols-5 items-center">
+        <div className="pointer-events-auto grid h-16 w-full max-w-sm grid-cols-5 items-center rounded-[1.9rem] border border-line/40 bg-surface/60 px-1.5 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.5)] ring-1 ring-white/10 backdrop-blur-2xl">
           {TABS.map((it) => {
             const active = activeHref === it.href;
             const hero = Boolean(it.hero);
@@ -250,11 +252,13 @@ export function AppNav({
                 className="flex h-full items-center justify-center"
               >
                 {hero ? (
-                  <span className={cx("bg-brand flex size-11 items-center justify-center rounded-2xl text-white shadow-raised transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
+                  <span className={cx("bg-brand flex size-12 items-center justify-center rounded-2xl text-white shadow-raised transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
                     <HeroIcon className={cx("size-5", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
                   </span>
                 ) : it.icon ? (
-                  <it.icon className={cx("size-6 transition-all active:scale-90", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
+                  <span className={cx("flex size-11 items-center justify-center rounded-2xl transition-all active:scale-90", active && "bg-primary-soft")}>
+                    <it.icon className={cx("size-6 transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
+                  </span>
                 ) : (
                   <Avatar name={name} active={active} />
                 )}

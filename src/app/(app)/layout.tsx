@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         stats={{ level: level.level, levelName: level.name, progress: level.progress, toNext: level.toNext, xp: stats.xp, streak: stats.streak }}
       />
       <main className="lg:pl-60">
-        <div className="pb-safe mx-auto max-w-4xl px-4 pt-4 sm:px-6 lg:pt-10">
+        <div className="mx-auto max-w-4xl px-4 pb-28 pt-4 sm:px-6 lg:pb-10 lg:pt-10">
           {!agreed && <ConsentBanner />}
           {invite && (
             <InviteBanner
