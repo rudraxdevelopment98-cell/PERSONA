@@ -29,7 +29,7 @@ function Avatar({ name, emoji }: { name: string; emoji: string | null }) {
 }
 
 function Body({ text }: { text: string }) {
-  return <div className="space-y-4 text-[17px] leading-relaxed text-ink">{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{l}{j < p.split("\n").length - 1 && <br />}</span>)}</p>)}</div>;
+  return <div className="story-body space-y-5 font-serif text-[18px] leading-[1.75] text-ink">{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{l}{j < p.split("\n").length - 1 && <br />}</span>)}</p>)}</div>;
 }
 
 function fmtDate(iso: string): string {
@@ -54,6 +54,32 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
   const [joinMsg, setJoinMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const firstPart = parts[0];
+
+  // Reading-progress bar + reading-time, like the in-session story reader.
+  const articleRef = useRef<HTMLElement>(null);
+  const [progress, setProgress] = useState(0);
+  const words = useMemo(
+    () => parts.reduce((n, p) => n + (!p.locked && p.body ? p.body.trim().split(/\s+/).filter(Boolean).length : 0), 0),
+    [parts],
+  );
+  const minutes = Math.max(1, Math.round(words / 220));
+  useEffect(() => {
+    const onScroll = () => {
+      const el = articleRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : rect.bottom <= window.innerHeight ? 1 : 0;
+      setProgress(Math.round(p * 100));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   // The text a listener can actually hear = the parts they can read, in order.
   const paragraphs = useMemo(() => {
@@ -107,7 +133,11 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
   const isMember = Boolean(membership?.isMember);
 
   return (
-    <article className="pb-10">
+    <>
+      <div className="fixed inset-x-0 top-0 z-50 h-[3px] bg-line/25 motion-reduce:hidden" aria-hidden>
+        <div className="h-full origin-left bg-primary transition-transform duration-150 ease-out" style={{ transform: `scaleX(${progress / 100})` }} />
+      </div>
+      <article ref={articleRef} className="mx-auto max-w-[680px] pb-10">
       <div>
         {(story.kind === "series" || story.status !== "published") && (
           <div className="mb-2.5 flex flex-wrap items-center gap-2">
@@ -115,8 +145,9 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
             {story.status !== "published" && <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-bold text-muted">{t("Draft")}</span>}
           </div>
         )}
-        <h1 className="text-2xl font-extrabold leading-tight text-ink">{story.title}</h1>
+        <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[30px]">{story.title}</h1>
         {story.summary && <p className="mt-1.5 text-muted">{story.summary}</p>}
+        {words > 0 && <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">{t("Story · {0} words · about {1} min", words.toLocaleString(), minutes)}</p>}
 
         <div className="mt-3 flex items-center gap-2.5">
           <Avatar name={story.author.name} emoji={story.author.avatar} />
@@ -297,6 +328,7 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
           </ul>
         </section>
       )}
-    </article>
+      </article>
+    </>
   );
 }

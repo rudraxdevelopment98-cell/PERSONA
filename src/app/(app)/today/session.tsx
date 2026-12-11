@@ -629,7 +629,7 @@ export function SessionFlow({
       <div key={view} className="animate-step-in space-y-4">
         {view === 0 && (
           <Card className="p-5 sm:p-6">
-            <h2 className="text-lg font-semibold">{t(intro.title)}</h2>
+            <h2 className="text-xl font-bold leading-snug text-balance sm:text-2xl">{t(intro.title)}</h2>
             <div className="mt-3 rounded-xl border-l-2 border-primary bg-bg px-4 py-3">
               <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("Key idea")}</p>
               <p className="mt-1 text-[15px] leading-relaxed">{t(intro.key_idea)}</p>
