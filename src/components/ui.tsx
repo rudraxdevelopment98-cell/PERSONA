@@ -49,10 +49,10 @@ export function CardHeader({ title, description, action, icon }: { title: ReactN
 export function PageHeader({ title, description, action, eyebrow }: { title: string; description?: ReactNode; action?: ReactNode; eyebrow?: ReactNode }) {
   // Help text lives behind an ⓘ so pages open on content, not instructions.
   return (
-    <div className="mb-5 flex items-center justify-between gap-3 sm:mb-7">
+    <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
       <div className="min-w-0">
         {eyebrow && <p className="mb-0.5 text-[11px] font-bold uppercase tracking-wider text-muted">{eyebrow}</p>}
-        <h1 className="flex items-center gap-1 text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
+        <h1 className="flex items-center gap-1 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
           <span className="truncate">{title}</span>
           {description && <InfoTip label={`About ${title}`}>{description}</InfoTip>}
         </h1>

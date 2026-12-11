@@ -1,7 +1,7 @@
-import Link from "next/link";
-import { BookOpen, Search } from "lucide-react";
-import { EmptyState, PageHeader, cx } from "@/components/ui";
+import { BookOpen } from "lucide-react";
+import { EmptyState } from "@/components/ui";
 import { ExploreGrid, WriteCta } from "@/components/stories";
+import { ExploreControls } from "../explore-controls";
 import { gateFeature } from "@/lib/server/features";
 import { requireUser } from "@/lib/db/server";
 import { discover, myStories, savedStories } from "@/lib/server/stories";
@@ -34,22 +34,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title={t("Explore")} description={t("Discover real stories from writers across the community.")} />
-
-      {/* search */}
-      <form action="/stories/explore" className="mb-4 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5">
-        <Search className="size-5 shrink-0 text-muted" />
-        <input name="q" defaultValue={q} placeholder={t("Search stories")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
-      </form>
-
-      {/* tabs */}
-      <div className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        {TABS.map((x) => (
-          <Link key={x.id} href={`/stories/explore?tab=${x.id}`} className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold transition", tab === x.id ? "bg-ink text-white" : "bg-surface text-muted hover:text-ink")}>
-            {t(x.label)}
-          </Link>
-        ))}
-      </div>
+      <ExploreControls tabs={TABS} tab={tab} q={q} />
 
       <ExploreGrid
         cards={cards}

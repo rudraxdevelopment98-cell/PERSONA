@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, Dumbbell, Flame, Gem, Home, LogOut, MessageCircle, Play, Plus, Search, ShieldCheck, TrendingUp } from "lucide-react";
 import { Logo } from "./logo";
@@ -33,6 +34,85 @@ const IG_TABS: Tab[] = [
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+
+/** Page names shown in the compact header on sub-pages (longest prefix wins). */
+const TITLE_MAP: [string, string][] = [
+  ["/stories/explore", "Explore"],
+  ["/stories/new", "Write a story"],
+  ["/stories/wallet", "Wallet"],
+  ["/stories/earnings", "Earnings"],
+  ["/stories/by", "Profile"],
+  ["/messages", "Messages"],
+  ["/today", "Today"],
+  ["/me", "You"],
+  ["/dashboard", "Dashboard"],
+  ["/progress", "Progress"],
+  ["/goals", "Goals"],
+  ["/practice", "Practice"],
+  ["/decision-lab", "Decision Lab"],
+  ["/communication-lab", "Communication"],
+  ["/coach", "Coach"],
+  ["/calm", "Calm"],
+  ["/journal", "Journal"],
+  ["/achievements", "Achievements"],
+  ["/programme", "90-day plan"],
+  ["/assessment", "Assessment"],
+  ["/friends", "Friends"],
+  ["/circles", "Circles"],
+  ["/races", "Races"],
+  ["/inbox", "Inbox"],
+  ["/settings", "Settings"],
+  ["/u", "Profile"],
+  ["/pricing", "Plan & Pro"],
+  ["/admin", "Admin"],
+];
+
+function pageTitle(path: string): string | null {
+  let best: string | null = null;
+  let bestLen = 0;
+  for (const [prefix, label] of TITLE_MAP) {
+    if ((path === prefix || path.startsWith(`${prefix}/`)) && prefix.length > bestLen) {
+      best = label;
+      bestLen = prefix.length;
+    }
+  }
+  return best;
+}
+
+/** Hide the header while scrolling down, reveal it on scroll up or near the top. */
+function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let ticking = false;
+    const update = () => {
+      const y = window.scrollY;
+      if (y < 48) setHidden(false);
+      else if (y > last + 8) setHidden(true);
+      else if (y < last - 8) setHidden(false);
+      last = y;
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return hidden;
+}
+
+/** A faint light streak that sweeps across the glass pills. */
+function Sheen({ radius }: { radius: string }) {
+  return (
+    <span className={cx("pointer-events-none absolute inset-0 overflow-hidden", radius)} aria-hidden>
+      <span className="nav-sheen absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent motion-reduce:hidden" />
+    </span>
+  );
+}
 
 /** Resolve the single active tab href for a path, most-specific first (handles the
  *  overlap between /stories, /stories/explore, /stories/new and /stories/earnings). */
@@ -112,9 +192,12 @@ export function AppNav({
 }) {
   const t = useT();
   const path = usePathname();
+  const hideHeader = useHideOnScroll();
   const TABS = stories ? IG_TABS : LEGACY_TABS;
   const homeHref = TABS[0].href;
   const activeHref = resolveActive(TABS, path);
+  const title = pageTitle(path);
+  const showTitle = Boolean(title) && path !== homeHref;
   const extra = [
     ...(messaging ? [{ href: "/messages", label: "Messages", icon: MessageCircle }] : []),
     ...(pro || storeApp ? [] : [{ href: "/pricing", label: "Go Pro", icon: Gem }]),
@@ -212,15 +295,23 @@ export function AppNav({
         </div>
       </aside>
 
-      {/* Mobile top bar — floating liquid-glass pill */}
+      {/* Mobile top bar — floating liquid-glass pill, auto-hides on scroll down */}
       <header
-        className="pointer-events-none sticky top-0 z-30 px-3 lg:hidden"
+        className={cx(
+          "pointer-events-none sticky top-0 z-30 px-3 transition-transform duration-300 ease-out lg:hidden",
+          hideHeader && "-translate-y-[135%]",
+        )}
         style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
       >
-        <div className="pointer-events-auto flex h-12 items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 min-[380px]:px-4">
-          <Link href={homeHref} aria-label={t("Home")}>
-            <Logo />
-          </Link>
+        <div className="pointer-events-auto relative flex h-12 items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 min-[380px]:px-4">
+          <Sheen radius="rounded-full" />
+          {showTitle ? (
+            <span className="min-w-0 truncate pl-1 text-[15px] font-extrabold tracking-tight text-ink">{t(title!)}</span>
+          ) : (
+            <Link href={homeHref} aria-label={t("Home")}>
+              <Logo />
+            </Link>
+          )}
           <div className="flex items-center gap-0.5">
             <Link href="/achievements" aria-label={t("{0}-day streak", stats.streak)} className="mr-1 inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-warning">
               <Flame className={`size-3.5 ${stats.streak > 0 ? "flame" : ""}`} /> {stats.streak}
@@ -238,7 +329,8 @@ export function AppNav({
         style={{ paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))" }}
         aria-label={t("Main")}
       >
-        <div className="pointer-events-auto grid h-16 w-full max-w-sm grid-cols-5 items-center rounded-[1.9rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150">
+        <div className="pointer-events-auto relative grid h-16 w-full max-w-sm grid-cols-5 items-center rounded-[1.9rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150">
+          <Sheen radius="rounded-[1.9rem]" />
           {TABS.map((it) => {
             const active = activeHref === it.href;
             const hero = Boolean(it.hero);

@@ -4,8 +4,8 @@
   /* Base */
   --color-bg: #f5f6f8;
   --color-surface: #ffffff;
-  --color-ink: #1f2430;
-  --color-muted: #5f6774;
+  --color-ink: #161b24;
+  --color-muted: #525a68;
   --color-line: #e6e8ec;
   --color-line-strong: #d5d9df;
 
@@ -146,6 +146,13 @@
   0% { transform: translateY(8px); opacity: 0; }
   100% { transform: translateY(0); opacity: 1; }
 }
+
+/* Liquid-glass moving sheen for the floating nav + header. */
+@keyframes sheen {
+  0% { transform: translateX(-180%) skewX(-18deg); }
+  55%, 100% { transform: translateX(320%) skewX(-18deg); }
+}
+.nav-sheen { animation: sheen 7.5s ease-in-out infinite; }
 
 @keyframes pop {
   0% { transform: scale(0.92); opacity: 0; }
