@@ -309,7 +309,7 @@ export function AppNav({
         )}
         style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
       >
-        <div className="pointer-events-auto relative flex h-12 items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 min-[380px]:px-4">
+        <div className="pointer-events-auto relative flex h-12 transform-gpu items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150 min-[380px]:px-4">
           <Sheen radius="rounded-full" />
           {showTitle ? (
             <span className="min-w-0 truncate pl-1 text-[15px] font-extrabold tracking-tight text-ink">{t(title!)}</span>
@@ -335,7 +335,7 @@ export function AppNav({
         style={{ paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))" }}
         aria-label={t("Main")}
       >
-        <div className="pointer-events-auto relative grid h-16 w-full max-w-sm grid-cols-5 items-center rounded-[1.9rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150">
+        <div className="pointer-events-auto relative grid h-16 w-full max-w-sm transform-gpu grid-cols-5 items-center rounded-[1.9rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150">
           <Sheen radius="rounded-[1.9rem]" />
           {TABS.map((it) => {
             const active = activeHref === it.href;

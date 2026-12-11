@@ -11,6 +11,7 @@ import { InviteBanner } from "./invite-banner";
 import { ConsentBanner } from "./consent-banner";
 import { ProBanner } from "./pro-banner";
 import { VoiceLangProvider } from "@/components/voice-input";
+import { PageTransition } from "@/components/page-transition";
 import { hasAcceptedLegal } from "@/lib/server/legal";
 import { isProfileComplete } from "@/lib/domain/identity";
 import { isFeatureHidden } from "@/lib/server/features";
@@ -65,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             />
           )}
           {agreed && !invite && plan?.plan === "free" && <ProBanner trialAvailable={Boolean(plan.trialAvailable)} />}
-          {children}
+          <PageTransition>{children}</PageTransition>
         </div>
       </main>
     </div>
