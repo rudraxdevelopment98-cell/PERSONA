@@ -79,14 +79,18 @@ function pageTitle(path: string): string | null {
   return best;
 }
 
-/** Hide the header while scrolling down, reveal it on scroll up or near the top. */
-function useHideOnScroll() {
+/** Hide the header while scrolling down; reveal on scroll up / near the top.
+ *  Also reports whether the page has scrolled past the large in-page title, so
+ *  the compact name only shows once the big title has scrolled away (iOS style). */
+function useHeaderState() {
   const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
     let ticking = false;
     const update = () => {
       const y = window.scrollY;
+      setScrolled(y > 60);
       if (y < 48) setHidden(false);
       else if (y > last + 8) setHidden(true);
       else if (y < last - 8) setHidden(false);
@@ -100,9 +104,10 @@ function useHideOnScroll() {
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    update();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  return hidden;
+  return { hidden, scrolled };
 }
 
 /** A faint light streak that sweeps across the glass pills. */
@@ -192,12 +197,13 @@ export function AppNav({
 }) {
   const t = useT();
   const path = usePathname();
-  const hideHeader = useHideOnScroll();
+  const { hidden: hideHeader, scrolled } = useHeaderState();
   const TABS = stories ? IG_TABS : LEGACY_TABS;
   const homeHref = TABS[0].href;
   const activeHref = resolveActive(TABS, path);
   const title = pageTitle(path);
-  const showTitle = Boolean(title) && path !== homeHref;
+  // Show the compact name only once the big in-page title has scrolled away.
+  const showTitle = Boolean(title) && path !== homeHref && scrolled;
   const extra = [
     ...(messaging ? [{ href: "/messages", label: "Messages", icon: MessageCircle }] : []),
     ...(pro || storeApp ? [] : [{ href: "/pricing", label: "Go Pro", icon: Gem }]),
