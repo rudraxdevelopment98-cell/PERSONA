@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, Layers, Lightbulb, Mic, Leaf, PenLine, ShieldCheck, Sparkles, Target, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, Layers, Lightbulb, Mic, Leaf, PenLine, Settings, ShieldCheck, Sparkles, Target, Zap } from "lucide-react";
 import { BadgeIcon } from "@/components/badge-icon";
+import { FaceAvatar } from "@/components/moments";
+import { getProfileCard } from "@/lib/server/moments";
+import { getDiscovery } from "@/lib/server/discover";
 import { BaselineGate } from "@/components/baseline-gate";
 import { SkillsDial } from "@/components/skills-dial";
 import { StoryCard } from "@/components/stories";
@@ -46,6 +49,7 @@ export default async function Dashboard() {
   }
 
   const focus = todaysFocus(state);
+  const [card, disc] = await Promise.all([getProfileCard(user.id), getDiscovery(user.id)]);
   const [{ data: checkin }, { data: session }, { data: achievements }] = await Promise.all([
     db.from("daily_checkins").select("completed_at, analysis").eq("user_id", user.id).eq("checkin_date", state.today).maybeSingle(),
     db
@@ -114,11 +118,25 @@ export default async function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header: who, what day, three numbers */}
+      {/* Profile strip — your space: tap for full profile or settings */}
+      <section className="flex items-center gap-3">
+        <Link href="/me" aria-label={t("Your profile")} className="shrink-0 transition active:scale-95">
+          <FaceAvatar name={name} emoji={card.avatar_emoji} cover={card.cover} size="lg" />
+        </Link>
+        <Link href="/me" className="min-w-0 flex-1">
+          <span className="block truncate text-lg font-extrabold leading-tight text-ink">{name}</span>
+          <span className="block truncate text-sm text-muted">{disc.username ? `@${disc.username}` : t("Level {0} · {1}", level.level, t(level.name))}</span>
+        </Link>
+        <Link href="/settings" aria-label={t("Settings")} className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-primary-soft hover:text-ink">
+          <Settings className="size-5" />
+        </Link>
+      </section>
+
+      {/* Header: what day, level, rest */}
       <section className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted">
-            {t("{0}, {1}", t(greeting(hour)), name)}
+            {t(greeting(hour))}
           </p>
           <h1 className="text-3xl font-extrabold tracking-tight">{t("Day")}{" "}{state.day}
             <span className="text-muted"> / {PROGRAMME_LENGTH}</span>

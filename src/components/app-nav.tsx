@@ -30,7 +30,7 @@ const IG_TABS: Tab[] = [
   { href: "/stories/explore", label: "Explore", icon: Search, match: ["/stories/explore"] },
   { href: "/stories/new", label: "Create", icon: Plus, match: ["/stories/new"], hero: true },
   { href: "/today", label: "Today", icon: Play, match: ["/today"] },
-  { href: "/me", label: "You", icon: null, match: ["/me", "/dashboard", "/welcome", "/progress", "/goals", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/achievements", "/journal", "/programme", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
+  { href: "/dashboard", label: "You", icon: null, match: ["/dashboard", "/me", "/welcome", "/progress", "/goals", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/achievements", "/journal", "/programme", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
@@ -45,7 +45,7 @@ const TITLE_MAP: [string, string][] = [
   ["/messages", "Messages"],
   ["/today", "Today"],
   ["/me", "You"],
-  ["/dashboard", "Dashboard"],
+  ["/dashboard", "You"],
   ["/progress", "Progress"],
   ["/goals", "Goals"],
   ["/practice", "Practice"],
