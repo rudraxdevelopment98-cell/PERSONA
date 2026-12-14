@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, Layers, Lightbulb, Mic, Leaf, PenLine, Settings, ShieldCheck, Sparkles, Target, Zap } from "lucide-react";
 import { BadgeIcon } from "@/components/badge-icon";
-import { FaceAvatar } from "@/components/moments";
-import { getProfileCard } from "@/lib/server/moments";
-import { getDiscovery } from "@/lib/server/discover";
 import { BaselineGate } from "@/components/baseline-gate";
 import { SkillsDial } from "@/components/skills-dial";
 import { StoryCard } from "@/components/stories";
@@ -49,7 +46,6 @@ export default async function Dashboard() {
   }
 
   const focus = todaysFocus(state);
-  const [card, disc] = await Promise.all([getProfileCard(user.id), getDiscovery(user.id)]);
   const [{ data: checkin }, { data: session }, { data: achievements }] = await Promise.all([
     db.from("daily_checkins").select("completed_at, analysis").eq("user_id", user.id).eq("checkin_date", state.today).maybeSingle(),
     db
@@ -117,32 +113,18 @@ export default async function Dashboard() {
   const delta = Math.round((overall - baselineOverall) * 10) / 10;
 
   return (
-    <div className="space-y-6">
-      {/* Profile strip — your space: tap for full profile or settings */}
-      <section className="flex items-center gap-3">
-        <Link href="/me" aria-label={t("Your profile")} className="shrink-0 transition active:scale-95">
-          <FaceAvatar name={name} emoji={card.avatar_emoji} cover={card.cover} size="lg" />
-        </Link>
-        <Link href="/me" className="min-w-0 flex-1">
-          <span className="block truncate text-lg font-extrabold leading-tight text-ink">{name}</span>
-          <span className="block truncate text-sm text-muted">{disc.username ? `@${disc.username}` : t("Level {0} · {1}", level.level, t(level.name))}</span>
-        </Link>
-        <Link href="/settings" aria-label={t("Settings")} className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-primary-soft hover:text-ink">
-          <Settings className="size-5" />
-        </Link>
-      </section>
-
-      {/* Header: what day, level, rest */}
-      <section className="flex items-end justify-between gap-3">
+    <div className="space-y-7">
+      {/* Header: greeting, day (tap for the full 90-day plan), level, rest, settings.
+          Identity lives in the Profile tab, so no duplicate name/avatar block here. */}
+      <header className="flex items-start justify-between gap-3 pt-1">
         <div className="min-w-0">
-          <p className="text-sm text-muted">
-            {t(greeting(hour))}
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight">{t("Day")}{" "}{state.day}
-            <span className="text-muted"> / {PROGRAMME_LENGTH}</span>
-          </h1>
+          <p className="text-sm text-muted">{t(greeting(hour))}, {name}</p>
+          <Link href="/programme" className="mt-0.5 inline-flex items-baseline gap-1 text-3xl font-extrabold tracking-tight transition active:opacity-70">
+            {t("Day")}{" "}{state.day}
+            <span className="text-base font-bold text-muted">/ {PROGRAMME_LENGTH}</span>
+          </Link>
         </div>
-        <div className="flex shrink-0 gap-1.5 text-xs font-bold">
+        <div className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
           <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1.5 text-primary" title={t("{0} XP", stats.xp)}>
             <Zap className="size-3.5" />{" "}{t("Lv")}{" "}{level.level}
           </span>
@@ -153,8 +135,11 @@ export default async function Dashboard() {
           >
             ❄️
           </span>
+          <Link href="/settings" aria-label={t("Settings")} className="flex size-9 items-center justify-center rounded-full text-muted transition hover:bg-primary-soft hover:text-ink">
+            <Settings className="size-5" />
+          </Link>
         </div>
-      </section>
+      </header>
 
       {/* Small asks wait until the first episode is done, so day 1 is only about the episode. */}
       {stats.sessionsCompleted > 0 && (await recoveryStatus(db, user.id)).total === 0 && (
@@ -261,7 +246,7 @@ export default async function Dashboard() {
       {!storiesHidden && (
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-bold">{t("From PERSONA Stories")}</h2>
+            <h2 className="text-lg font-extrabold tracking-tight text-ink">{t("From PERSONA Stories")}</h2>
             <Link href="/stories" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">{t("See all")} <ChevronRight className="size-4" /></Link>
           </div>
           {publicStories.length > 0 ? (
@@ -279,7 +264,7 @@ export default async function Dashboard() {
       {(achievements ?? []).length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-bold">{t("Badges")}</h2>
+            <h2 className="text-lg font-extrabold tracking-tight text-ink">{t("Badges")}</h2>
             <Link href="/achievements" className="text-sm font-semibold text-primary">{t("See all")}</Link>
           </div>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">

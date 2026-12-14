@@ -32,7 +32,11 @@ function CoverArt({ cover, title, kind, parts, draft, rating, className, titleCl
   return (
     <div className={cx("relative isolate flex flex-col justify-end overflow-hidden", className)} style={{ backgroundImage: `linear-gradient(140deg, ${a}, ${b})` }}>
       <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(85% 60% at 82% 6%, rgba(255,255,255,.22), transparent 60%)" }} />
-      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(to top, rgba(0,0,0,.38), rgba(0,0,0,0) 62%)" }} />
+      {/* Soft depth so a photoless gradient reads as designed cover art, not a flat block. */}
+      <span aria-hidden className="pointer-events-none absolute -right-6 -top-8 size-28 rounded-full bg-white/10 blur-2xl" />
+      <span aria-hidden className="pointer-events-none absolute -bottom-10 -left-8 size-24 rounded-full bg-black/10 blur-2xl" />
+      <BookOpen aria-hidden strokeWidth={1.25} className="pointer-events-none absolute -bottom-3 -right-2 z-0 size-20 text-white/[0.08]" />
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(to top, rgba(0,0,0,.42), rgba(0,0,0,0) 66%)" }} />
       {rating === "mature" && <span className="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-sm">{t("18+")}</span>}
       {(kind === "series" || draft) && (
         <div className="relative z-10 mb-1.5 flex flex-wrap gap-1.5">

@@ -29,8 +29,8 @@ const IG_TABS: Tab[] = [
   { href: "/stories", label: "Home", icon: Home, match: ["/stories"] },
   { href: "/stories/explore", label: "Search", icon: Search, match: ["/stories/explore"] },
   { href: "/stories/new", label: "Create", icon: Plus, match: ["/stories/new"], hero: true },
-  { href: "/play", label: "Play", icon: Play, match: ["/play", "/today", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/journal", "/programme", "/progress", "/goals", "/achievements"] },
-  { href: "/me", label: "Profile", icon: null, match: ["/me", "/dashboard", "/welcome", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
+  { href: "/dashboard", label: "Play", icon: Play, match: ["/dashboard", "/play", "/today", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/journal", "/programme", "/progress", "/goals", "/achievements"] },
+  { href: "/me", label: "Profile", icon: null, match: ["/me", "/welcome", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
@@ -46,7 +46,7 @@ const TITLE_MAP: [string, string][] = [
   ["/play", "Play"],
   ["/today", "Today"],
   ["/me", "Profile"],
-  ["/dashboard", "You"],
+  ["/dashboard", "Play"],
   ["/progress", "Progress"],
   ["/goals", "Goals"],
   ["/practice", "Practice"],
@@ -301,6 +301,25 @@ export function AppNav({
           </div>
         </div>
       </aside>
+
+      {/* Soft edges (iOS / Instagram style): content fades + blurs into the
+          background under the top bar and behind the tab bar instead of a hard cut. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 lg:hidden"
+        style={{ height: "calc(env(safe-area-inset-top) + 3.25rem)" }}
+      >
+        <div className="absolute inset-0 backdrop-blur-lg [mask-image:linear-gradient(to_bottom,#000_42%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_42%,transparent)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/75 to-transparent" />
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden"
+        style={{ height: "calc(env(safe-area-inset-bottom) + 5.5rem)" }}
+      >
+        <div className="absolute inset-0 backdrop-blur-lg [mask-image:linear-gradient(to_top,#000_46%,transparent)] [-webkit-mask-image:linear-gradient(to_top,#000_46%,transparent)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/75 to-transparent" />
+      </div>
 
       {/* Mobile top bar — floating liquid-glass pill, auto-hides on scroll down */}
       <header

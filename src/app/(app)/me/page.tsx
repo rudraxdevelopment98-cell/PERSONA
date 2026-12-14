@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ChevronRight, ClipboardList, Fingerprint, Gauge, Gem, PenLine, Settings, Users, UsersRound } from "lucide-react";
+import { BookOpen, ClipboardList, Fingerprint, Gem, PenLine, Settings, Users, UsersRound } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { IconTile, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -86,16 +86,6 @@ export default async function MePage() {
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-primary-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${level.progress}%` }} /></div>
-      </Link>
-
-      {/* your dashboard — the "You" self-development hub lives inside the profile */}
-      <Link href="/dashboard" className="group mb-6 flex items-center gap-3.5 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-card active:scale-[0.99]">
-        <IconTile tone="primary" size="lg"><Gauge className="size-5" /></IconTile>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-bold leading-tight text-ink">{t("Your dashboard")}</span>
-          <span className="block truncate text-xs text-muted">{t("Today's focus, skills and progress")}</span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-muted/50 transition group-hover:translate-x-0.5 group-hover:text-muted" />
       </Link>
 
       {/* stories */}
