@@ -27,24 +27,25 @@ const LEGACY_TABS: Tab[] = [
  *  a + button in the centre writes a story, and the self-development screens live in You. */
 const IG_TABS: Tab[] = [
   { href: "/stories", label: "Home", icon: Home, match: ["/stories"] },
-  { href: "/stories/explore", label: "Explore", icon: Search, match: ["/stories/explore"] },
+  { href: "/stories/explore", label: "Search", icon: Search, match: ["/stories/explore"] },
   { href: "/stories/new", label: "Create", icon: Plus, match: ["/stories/new"], hero: true },
-  { href: "/today", label: "Today", icon: Play, match: ["/today"] },
-  { href: "/dashboard", label: "You", icon: null, match: ["/dashboard", "/me", "/welcome", "/progress", "/goals", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/achievements", "/journal", "/programme", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
+  { href: "/play", label: "Play", icon: Play, match: ["/play", "/today", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/journal", "/programme", "/progress", "/goals", "/achievements"] },
+  { href: "/me", label: "Profile", icon: null, match: ["/me", "/dashboard", "/welcome", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
 /** Page names shown in the compact header on sub-pages (longest prefix wins). */
 const TITLE_MAP: [string, string][] = [
-  ["/stories/explore", "Explore"],
+  ["/stories/explore", "Search"],
   ["/stories/new", "Write a story"],
   ["/stories/wallet", "Wallet"],
   ["/stories/earnings", "Earnings"],
   ["/stories/by", "Profile"],
   ["/messages", "Messages"],
+  ["/play", "Play"],
   ["/today", "Today"],
-  ["/me", "You"],
+  ["/me", "Profile"],
   ["/dashboard", "You"],
   ["/progress", "Progress"],
   ["/goals", "Goals"],

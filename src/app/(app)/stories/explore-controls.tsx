@@ -26,25 +26,25 @@ export function ExploreControls({ tabs, tab, q }: { tabs: Tab[]; tab: string; q:
   }, [tab, q]);
 
   return (
-    <div className="mb-4">
-      <form action="/stories/explore" className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2">
-        <Search className="size-4 shrink-0 text-muted" />
+    <div className="mb-5">
+      <form action="/stories/explore" className="flex items-center gap-2.5 rounded-2xl border border-line bg-bg px-4 py-3 transition focus-within:border-primary/40 focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/10">
+        <Search className="size-5 shrink-0 text-muted" />
         <input
           name="q"
           defaultValue={q}
           placeholder={t("Search stories")}
-          className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:font-normal placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-muted"
         />
       </form>
 
       <div className={cx("grid transition-all duration-300 ease-out", revealed ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
         <div className="overflow-hidden">
-          <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
             {tabs.map((x) => (
               <Link
                 key={x.id}
                 href={`/stories/explore?tab=${x.id}`}
-                className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-bold transition", tab === x.id ? "bg-ink text-white" : "bg-surface text-muted hover:text-ink")}
+                className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-bold transition active:scale-95", tab === x.id ? "bg-ink text-white" : "bg-primary-soft/60 text-muted hover:text-ink")}
               >
                 {t(x.label)}
               </Link>

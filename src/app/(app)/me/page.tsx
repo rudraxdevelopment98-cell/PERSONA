@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, Dumbbell, Fingerprint, Gauge, Gem, Map, NotebookPen, PenLine, Play, Settings, Target, TrendingUp, Trophy, Users, UsersRound } from "lucide-react";
+import { BookOpen, ChevronRight, ClipboardList, Fingerprint, Gauge, Gem, PenLine, Settings, Users, UsersRound } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { IconTile, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -15,22 +15,11 @@ import { ProfileActions } from "@/components/profile-actions";
 import { AnimatedNumber } from "@/components/motion";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "You" };
-
-const GROWTH = [
-  { href: "/dashboard", label: "Dashboard", icon: Gauge, tone: "primary" as const },
-  { href: "/today", label: "Today", icon: Play, tone: "accent" as const },
-  { href: "/progress", label: "Progress", icon: TrendingUp, tone: "sky" as const },
-  { href: "/practice", label: "Practice", icon: Dumbbell, tone: "coral" as const },
-  { href: "/goals", label: "Goals", icon: Target, tone: "sun" as const },
-];
+export const metadata = { title: "Profile" };
 
 const QUICK = [
   { href: "/circles", label: "Circles", icon: UsersRound, tone: "sky" as const },
-  { href: "/achievements", label: "Achievements", icon: Trophy, tone: "sun" as const },
-  { href: "/journal", label: "Journal", icon: NotebookPen, tone: "sky" as const },
   { href: "/me/persona", label: "My persona", icon: Fingerprint, tone: "primary" as const },
-  { href: "/programme", label: "90-day plan", icon: Map, tone: "accent" as const },
   { href: "/assessment", label: "Assessment", icon: ClipboardList, tone: "coral" as const },
   { href: "/pricing", label: "Plan & Pro", icon: Gem, tone: "sun" as const },
 ];
@@ -99,18 +88,15 @@ export default async function MePage() {
         <div className="h-1.5 overflow-hidden rounded-full bg-primary-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${level.progress}%` }} /></div>
       </Link>
 
-      {/* your growth (self-development home) */}
-      <section className="mb-6">
-        <h2 className="mb-2.5 font-bold">{t("Your growth")}</h2>
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-          {GROWTH.map((l) => (
-            <Link key={l.href} href={l.href} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card">
-              <IconTile tone={l.tone} size="sm"><l.icon className="size-4" /></IconTile>
-              <span className="text-xs font-semibold leading-tight">{t(l.label)}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* your dashboard — the "You" self-development hub lives inside the profile */}
+      <Link href="/dashboard" className="group mb-6 flex items-center gap-3.5 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-card active:scale-[0.99]">
+        <IconTile tone="primary" size="lg"><Gauge className="size-5" /></IconTile>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold leading-tight text-ink">{t("Your dashboard")}</span>
+          <span className="block truncate text-xs text-muted">{t("Today's focus, skills and progress")}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted/50 transition group-hover:translate-x-0.5 group-hover:text-muted" />
+      </Link>
 
       {/* stories */}
       {!storiesHidden && (
