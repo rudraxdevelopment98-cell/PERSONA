@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Check, CloudCheck, History, Layers, Loader2, Sparkles, SlidersHorizontal } from "lucide-react";
 import { Alert, Button, Card, Label, ProgressBar, Spinner, cx } from "@/components/ui";
 import { DEPTH_INFO, LIKERT_SCALE, itemsForDepth, type AssessmentDepth, type AssessmentItem } from "@/lib/domain/assessment";
@@ -322,8 +323,8 @@ export function AssessmentWizard({
         )}
       </div>
 
-      {busy && (
-        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-7 bg-bg/95 px-10 backdrop-blur-sm">
+      {busy && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7 bg-bg/95 px-10 backdrop-blur-sm">
           <div className="relative flex size-20 items-center justify-center">
             <span className="absolute inset-0 animate-ping rounded-full bg-primary/15" />
             <span className="flex size-20 items-center justify-center rounded-full bg-primary-soft">
@@ -347,7 +348,8 @@ export function AssessmentWizard({
               ))}
             </ul>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
