@@ -198,7 +198,7 @@ export function AppNav({
 }) {
   const t = useT();
   const path = usePathname();
-  const { hidden: hideHeader, scrolled } = useHeaderState();
+  const { scrolled } = useHeaderState();
   const TABS = stories ? IG_TABS : LEGACY_TABS;
   const homeHref = TABS[0].href;
   const activeHref = resolveActive(TABS, path);
@@ -315,18 +315,15 @@ export function AppNav({
       <div
         aria-hidden
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden"
-        style={{ height: "calc(env(safe-area-inset-bottom) + 5.5rem)" }}
+        style={{ height: "calc(env(safe-area-inset-bottom) + 5rem)" }}
       >
         <div className="absolute inset-0 backdrop-blur-lg [mask-image:linear-gradient(to_top,#000_46%,transparent)] [-webkit-mask-image:linear-gradient(to_top,#000_46%,transparent)]" />
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/75 to-transparent" />
       </div>
 
-      {/* Mobile top bar — floating liquid-glass pill, auto-hides on scroll down */}
+      {/* Mobile top bar — floating liquid-glass pill, stays put (no auto-hide) */}
       <header
-        className={cx(
-          "pointer-events-none sticky top-0 z-30 px-3 transition-transform duration-300 ease-out lg:hidden",
-          hideHeader && "-translate-y-[135%]",
-        )}
+        className="pointer-events-none sticky top-0 z-30 px-3 lg:hidden"
         style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
       >
         <div className="pointer-events-auto relative flex h-12 transform-gpu items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150 min-[380px]:px-4">
@@ -352,11 +349,11 @@ export function AppNav({
       {/* Mobile tab bar — floating liquid-glass pill, today's session in the middle */}
       <nav
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 lg:hidden"
-        style={{ paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))" }}
+        style={{ paddingBottom: "max(0.7rem, env(safe-area-inset-bottom))" }}
         aria-label={t("Main")}
       >
-        <div className="pointer-events-auto relative grid h-16 w-full max-w-sm transform-gpu grid-cols-5 items-center rounded-[1.9rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150">
-          <Sheen radius="rounded-[1.9rem]" />
+        <div className="pointer-events-auto relative grid h-[3.4rem] w-full max-w-sm transform-gpu grid-cols-5 items-center rounded-[1.6rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150">
+          <Sheen radius="rounded-[1.6rem]" />
           {TABS.map((it) => {
             const active = activeHref === it.href;
             const hero = Boolean(it.hero);
@@ -370,12 +367,12 @@ export function AppNav({
                 className="flex h-full items-center justify-center"
               >
                 {hero ? (
-                  <span className={cx("bg-brand flex size-12 items-center justify-center rounded-2xl text-white shadow-raised transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
-                    <HeroIcon className={cx("size-5", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
+                  <span className={cx("bg-brand flex size-11 items-center justify-center rounded-[1.1rem] text-white shadow-raised transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
+                    <HeroIcon className={cx("size-[18px]", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
                   </span>
                 ) : it.icon ? (
-                  <span className={cx("flex size-11 items-center justify-center rounded-2xl transition-all active:scale-90", active && "bg-primary-soft")}>
-                    <it.icon className={cx("size-6 transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
+                  <span className={cx("flex size-10 items-center justify-center rounded-xl transition-all active:scale-90", active && "bg-primary-soft")}>
+                    <it.icon className={cx("size-[22px] transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
                   </span>
                 ) : (
                   <Avatar name={name} active={active} />

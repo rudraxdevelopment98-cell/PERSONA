@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, CloudCheck, History, Layers, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Check, CloudCheck, History, Layers, Loader2, Sparkles, SlidersHorizontal } from "lucide-react";
 import { Alert, Button, Card, Label, ProgressBar, Spinner, cx } from "@/components/ui";
 import { DEPTH_INFO, LIKERT_SCALE, itemsForDepth, type AssessmentDepth, type AssessmentItem } from "@/lib/domain/assessment";
 import { depthCopy } from "@/lib/domain/assessment-depth-i18n";
@@ -13,8 +13,11 @@ import { postJSON } from "@/lib/client/api";
 import { VoiceTextarea } from "@/components/voice-input";
 import { useT } from "@/lib/i18n/client";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 1;
 const DRAFT_KEY = "persona90-assessment-draft";
+
+// Steps shown in the "Building your profile" overlay while results are computed.
+const BUILD_STEPS = ["Reading your answers", "Scoring your ten skills", "Shaping your 90-day plan"];
 
 function Question({
   item,
@@ -116,6 +119,10 @@ export function AssessmentWizard({
   const resumed = useRef(mode === "baseline" && Object.keys(initial).length > 0);
   // Saves run one after another, in click order, so answers can never race.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // One question per screen: after an answer, advance on a short delay.
+  const advanceTimer = useRef<number | null>(null);
+  // Cycles the steps in the "Building your profile" overlay.
+  const [buildStep, setBuildStep] = useState(0);
 
   // Reflection drafts are kept in this browser until the assessment is finished.
   useEffect(() => {
@@ -137,6 +144,18 @@ export function AssessmentWizard({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Animate the build steps while the profile is being generated.
+  useEffect(() => {
+    if (!busy) {
+      setBuildStep(0);
+      return;
+    }
+    const id = window.setInterval(() => setBuildStep((s) => Math.min(s + 1, BUILD_STEPS.length - 1)), 1100);
+    return () => window.clearInterval(id);
+  }, [busy]);
+  // Clean up a pending auto-advance on unmount.
+  useEffect(() => () => { if (advanceTimer.current) window.clearTimeout(advanceTimer.current); }, []);
+
   const answered = ITEMS.filter((i) => answers[i.id] != null).length;
   const isReflection = page === pages.length;
 
@@ -144,6 +163,9 @@ export function AssessmentWizard({
     const prev = answers[item.id];
     setAnswers((a) => ({ ...a, [item.id]: value }));
     setPicked((p) => ({ ...p, [item.id]: optionIndex }));
+    // Auto-advance to the next question (one per screen) — no Continue tap needed.
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(() => setPage(page + 1), 300);
     setSaving((n) => n + 1);
     const save = queue.current.catch(() => {}).then(() => postJSON("/api/assessment/answer", { question_id: item.id, value }));
     queue.current = save;
@@ -184,7 +206,6 @@ export function AssessmentWizard({
   }
 
   const current = pages[page] ?? [];
-  const pageComplete = current.every((i) => answers[i.id] != null);
   const dims = [...new Set(current.map((i) => pack?.dimensions[i.dimension] ?? DIMENSION_META[i.dimension].label))];
 
   return (
@@ -236,9 +257,7 @@ export function AssessmentWizard({
       <Card className="p-5 sm:p-6">
         {!isReflection ? (
           <>
-            <p className="mb-5 text-xs font-medium uppercase tracking-wide text-muted">
-              {t(ui?.part ?? "") || t("Part")} {page + 1} {t(ui?.of ?? "") || "of"} {pages.length + 1} · {dims.join(" · ")}
-            </p>
+            <p className="mb-5 text-xs font-bold uppercase tracking-wide text-primary">{dims.join(" · ")}</p>
             <div className="divide-y divide-line">
               {current.map((item, i) => {
                 const value = answers[item.id];
@@ -281,14 +300,12 @@ export function AssessmentWizard({
 
       {error && <Alert tone="danger">{t(error)}</Alert>}
 
-      <div className="flex items-center justify-between">
+      <div className="flex min-h-10 items-center justify-between">
         <Button variant="secondary" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0 || busy}>
           <ArrowLeft className="size-4" /> {t(ui?.back ?? "") || t("Back")}
         </Button>
         {!isReflection ? (
-          <Button onClick={() => setPage((p) => p + 1)} disabled={!pageComplete}>
-            {t(ui?.continue ?? "") || t("Continue")} <ArrowRight className="size-4" />
-          </Button>
+          <span className="text-xs font-medium text-muted">{t("Tap an answer to continue")}</span>
         ) : (
           <Button
             onClick={finish}
@@ -304,6 +321,34 @@ export function AssessmentWizard({
           </Button>
         )}
       </div>
+
+      {busy && (
+        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-7 bg-bg/95 px-10 backdrop-blur-sm">
+          <div className="relative flex size-20 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-primary/15" />
+            <span className="flex size-20 items-center justify-center rounded-full bg-primary-soft">
+              <Sparkles className="size-9 text-primary" />
+            </span>
+          </div>
+          <div className="w-full max-w-xs">
+            <p className="text-center text-lg font-extrabold tracking-tight text-ink">{t(ui?.building ?? "") || t("Building your profile…")}</p>
+            <ul className="mt-5 space-y-3">
+              {BUILD_STEPS.map((s, i) => (
+                <li key={s} className={cx("flex items-center gap-3 text-sm font-medium transition-colors", i <= buildStep ? "text-ink" : "text-muted/40")}>
+                  {i < buildStep ? (
+                    <Check className="size-5 shrink-0 text-success" strokeWidth={3} />
+                  ) : i === buildStep ? (
+                    <Loader2 className="size-5 shrink-0 animate-spin text-primary" />
+                  ) : (
+                    <span className="size-5 shrink-0 rounded-full border-2 border-line" />
+                  )}
+                  {t(s)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
