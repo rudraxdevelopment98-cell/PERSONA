@@ -88,6 +88,9 @@ export type PublicCard = {
   cover: string;
   isSelf: boolean;
   isFriend: boolean;
+  isFollowing: boolean;
+  followers: number;
+  following: number;
   isPublic: boolean;
   bio: string | null;
   level: number | null;
@@ -125,12 +128,15 @@ export async function publicProfile(viewerId: string | null, handle: string): Pr
 
   const isSelf = viewerId === p.id;
   let isFriend = false;
+  let isFollowing = false;
   let blocked = false;
   if (viewerId && !isSelf) {
     const [lo, hi] = viewerId < p.id ? [viewerId, p.id] : [p.id, viewerId];
     const [rel] = await q<{ status: string }>("select status from public.friendships where user_low = $1 and user_high = $2", [lo, hi]);
     isFriend = rel?.status === "accepted";
     blocked = rel?.status === "blocked";
+    const [f] = await q<{ n: string }>("select count(*) as n from public.story_follows where author_id = $1 and follower_id = $2", [p.id, viewerId]);
+    isFollowing = Number(f?.n ?? 0) > 0;
   }
   if (blocked) return null;
   // Private profile is visible only to the owner and accepted friends.
@@ -146,6 +152,12 @@ export async function publicProfile(viewerId: string | null, handle: string): Pr
     badges: { code: string; title: string; earned_at: string }[]; scores: Record<string, number>;
   }>("select level, level_name, xp, streak, best_streak, badges, scores from public.share_snapshots where user_id = $1", [p.id]);
 
+  const [counts] = await q<{ followers: string; following: string }>(
+    `select (select count(*) from public.story_follows where author_id = $1) as followers,
+            (select count(*) from public.story_follows where follower_id = $1) as following`,
+    [p.id],
+  );
+
   const areas = cleanAreas(p.life_areas) as LifeArea[];
   return {
     id: p.id,
@@ -155,6 +167,9 @@ export async function publicProfile(viewerId: string | null, handle: string): Pr
     cover: p.cover ?? DEFAULT_COVER,
     isSelf,
     isFriend,
+    isFollowing,
+    followers: Number(counts?.followers ?? 0),
+    following: Number(counts?.following ?? 0),
     isPublic: p.profile_public,
     bio: show("bio") ? (p.bio ?? null) : null,
     level: show("level") ? (snap?.level ?? 1) : null,
@@ -177,6 +192,7 @@ export type PersonResult = {
   level: number;
   streak: number;
   isFriend: boolean;
+  isFollowing: boolean;
   reason?: string;
 };
 
@@ -186,6 +202,38 @@ const NOT_BLOCKED = `not exists (
 const IS_FRIEND = `exists (
   select 1 from public.friendships f
   where ((f.user_low = $1 and f.user_high = p.id) or (f.user_low = p.id and f.user_high = $1)) and f.status = 'accepted')`;
+const IS_FOLLOWING = `exists (
+  select 1 from public.story_follows sf where sf.author_id = p.id and sf.follower_id = $1)`;
+
+/**
+ * The followers or following list of a public profile, as `viewerId` may see it.
+ * Returns null when the target profile is private to the viewer (same rule as publicProfile).
+ */
+export async function connections(
+  viewerId: string,
+  handle: string,
+  kind: "followers" | "following",
+  limit = 200,
+): Promise<{ name: string; username: string; people: PersonResult[] } | null> {
+  const card = await publicProfile(viewerId, handle);
+  if (!card) return null;
+  // follower graph: story_follows(author_id = the person, follower_id = their follower)
+  const joinCol = kind === "followers" ? "sf.follower_id" : "sf.author_id";
+  const matchCol = kind === "followers" ? "sf.author_id" : "sf.follower_id";
+  const rows = await q<PersonResult>(
+    `select p.id, p.username, coalesce(nullif(p.display_name, ''), 'Member') as name, p.avatar_emoji,
+            coalesce(p.cover, $3) as cover, coalesce(s.level, 1) as level, coalesce(s.streak, 0) as streak,
+            ${IS_FRIEND} as "isFriend", ${IS_FOLLOWING} as "isFollowing"
+       from public.story_follows sf
+       join public.profiles p on p.id = ${joinCol}
+       left join public.share_snapshots s on s.user_id = p.id
+      where ${matchCol} = $2 and p.username is not null and p.profile_public and p.id <> $1 and ${NOT_BLOCKED}
+      order by sf.created_at desc
+      limit $4`,
+    [viewerId, card.id, DEFAULT_COVER, limit],
+  );
+  return { name: card.name, username: card.username, people: rows };
+}
 
 /** Search public profiles by username or display name. */
 export async function searchUsers(viewerId: string, query: string, limit = 20): Promise<PersonResult[]> {
@@ -195,7 +243,7 @@ export async function searchUsers(viewerId: string, query: string, limit = 20): 
   const rows = await q<PersonResult & { level: number; streak: number }>(
     `select p.id, p.username, coalesce(nullif(p.display_name, ''), 'Member') as name, p.avatar_emoji,
             coalesce(p.cover, $4) as cover, coalesce(s.level, 1) as level, coalesce(s.streak, 0) as streak,
-            ${IS_FRIEND} as "isFriend"
+            ${IS_FRIEND} as "isFriend", ${IS_FOLLOWING} as "isFollowing"
        from public.profiles p left join public.share_snapshots s on s.user_id = p.id
       where p.profile_public and p.username is not null and p.id <> $1 and ${NOT_BLOCKED}
         and (lower(p.username) like $2 escape '\\' or lower(coalesce(p.display_name, '')) like $2 escape '\\')
@@ -215,6 +263,7 @@ export async function suggestions(viewerId: string, limit = 10): Promise<PersonR
     `with me as (select language, life_areas from public.profiles where id = $1)
      select p.id, p.username, coalesce(nullif(p.display_name, ''), 'Member') as name, p.avatar_emoji,
             coalesce(p.cover, $2) as cover, coalesce(s.level, 1) as level, coalesce(s.streak, 0) as streak, false as "isFriend",
+            ${IS_FOLLOWING} as "isFollowing",
             (select count(*) from public.friendships f1
                join public.friendships f2
                  on (case when f1.user_low = $1 then f1.user_high else f1.user_low end)

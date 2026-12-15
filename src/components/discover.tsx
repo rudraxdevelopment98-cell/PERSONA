@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, Search, UserPlus, X } from "lucide-react";
 import { FaceAvatar } from "./moments";
+import { FollowButton } from "./stories";
 import { Button, Spinner, cx } from "./ui";
 import { useT } from "@/lib/i18n/client";
 import { haptic } from "./motion";
@@ -64,7 +65,7 @@ export function PersonRow({ p }: { p: PersonResult }) {
           {p.reason ? ` · ${t(p.reason)}` : p.streak > 0 ? ` · 🔥 ${p.streak}` : p.level > 1 ? ` · ${t("Level {0}", p.level)}` : ""}
         </p>
       </Link>
-      <ConnectButton otherId={p.id} state={p.isFriend ? "friends" : "none"} compact />
+      <FollowButton authorId={p.id} following={p.isFollowing} />
     </div>
   );
 }
