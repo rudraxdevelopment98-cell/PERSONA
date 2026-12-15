@@ -1,30 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { cx } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 
 type Tab = { id: string; label: string };
 
-/** Compact Explore controls: a slim search bar, with the filter tags kept out of
- *  the way until the reader scrolls down a little — so the grid leads. */
+/** Search bar + persistent filter chips (Instagram-style): the chips stay put
+ *  under the search field, so Saved / My stories / Following are always one tap
+ *  away instead of appearing only once you scroll. */
 export function ExploreControls({ tabs, tab, q }: { tabs: Tab[]; tab: string; q: string }) {
   const t = useT();
-  // If a filter other than the default is active, show the tags straight away.
-  const [revealed, setRevealed] = useState(tab !== "explore" || Boolean(q));
-
-  useEffect(() => {
-    const onScroll = () => {
-      if (window.scrollY > 72) setRevealed(true);
-      else if (tab === "explore" && !q) setRevealed(false);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [tab, q]);
-
   return (
     <div className="mb-5">
       <form action="/stories/explore" className="flex items-center gap-2.5 rounded-2xl border border-line bg-bg px-4 py-3 transition focus-within:border-primary/40 focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/10">
@@ -35,23 +22,28 @@ export function ExploreControls({ tabs, tab, q }: { tabs: Tab[]; tab: string; q:
           placeholder={t("Search stories")}
           className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-muted"
         />
+        {q ? (
+          <Link href="/stories/explore" aria-label={t("Clear search")} className="shrink-0 rounded-full p-0.5 text-muted transition hover:text-ink">
+            <X className="size-4" />
+          </Link>
+        ) : null}
       </form>
 
-      <div className={cx("grid transition-all duration-300 ease-out", revealed ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
-        <div className="overflow-hidden">
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-            {tabs.map((x) => (
-              <Link
-                key={x.id}
-                href={`/stories/explore?tab=${x.id}`}
-                className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-bold transition active:scale-95", tab === x.id ? "bg-ink text-white" : "bg-primary-soft/60 text-muted hover:text-ink")}
-              >
-                {t(x.label)}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
+      <nav aria-label={t("Filter stories")} className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
+        {tabs.map((x) => (
+          <Link
+            key={x.id}
+            href={x.id === "explore" ? "/stories/explore" : `/stories/explore?tab=${x.id}`}
+            aria-current={tab === x.id ? "page" : undefined}
+            className={cx(
+              "shrink-0 rounded-full px-4 py-2 text-[13px] font-bold transition active:scale-95",
+              tab === x.id ? "bg-ink text-white shadow-sm" : "bg-primary-soft/60 text-muted hover:text-ink",
+            )}
+          >
+            {t(x.label)}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
