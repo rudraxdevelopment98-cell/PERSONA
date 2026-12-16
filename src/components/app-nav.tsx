@@ -326,31 +326,30 @@ export function AppNav({
         </div>
       </header>
 
-      {/* Mobile tab bar — full-width Instagram-style bar with Apple liquid-glass material */}
+      {/* Mobile tab bar — floating Apple-style liquid-glass dock */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 lg:hidden"
+        style={{ paddingBottom: "max(0.85rem, calc(env(safe-area-inset-bottom) + 0.25rem))" }}
         aria-label={t("Main")}
       >
-        <div
-          className="relative transform-gpu border-t border-white/25 bg-surface/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_-10px_34px_-16px_rgba(15,23,42,0.5)] backdrop-blur-2xl backdrop-saturate-[1.8]"
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        >
-          {/* top tint glow + sheen for the glass depth */}
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-          <Sheen radius="rounded-none" />
-          <div className="relative grid h-[3.6rem] grid-cols-5 items-center px-2">
-            {TABS.map((it) => {
-              const active = activeHref === it.href;
-              const hero = Boolean(it.hero);
-              const HeroIcon = it.icon ?? Play;
-              return (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  aria-label={t(it.label)}
-                  aria-current={active ? "page" : undefined}
-                  className="flex h-full items-center justify-center"
-                >
+        <div className="pointer-events-auto relative grid h-[3.5rem] w-full max-w-[21rem] transform-gpu grid-cols-5 items-center rounded-[1.75rem] border border-white/40 bg-surface/55 px-1.5 shadow-[inset_0_1.5px_1.5px_rgba(255,255,255,0.75),inset_0_-2px_6px_rgba(255,255,255,0.12),0_18px_48px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/[0.04] backdrop-blur-2xl backdrop-saturate-[1.8]">
+          {/* specular rim light across the top of the glass */}
+          <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px rounded-full bg-gradient-to-r from-transparent via-white/80 to-transparent" />
+          {/* soft inner tint so the glass reads in both themes without hiding content */}
+          <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[1.75rem] bg-gradient-to-b from-white/12 to-transparent" />
+          <Sheen radius="rounded-[1.75rem]" />
+          {TABS.map((it) => {
+            const active = activeHref === it.href;
+            const hero = Boolean(it.hero);
+            const HeroIcon = it.icon ?? Play;
+            return (
+              <Link
+                key={it.href}
+                href={it.href}
+                aria-label={t(it.label)}
+                aria-current={active ? "page" : undefined}
+                className="relative flex h-full items-center justify-center"
+              >
                   {hero ? (
                     <span className={cx("bg-brand flex size-11 items-center justify-center rounded-[1.1rem] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_8px_20px_-6px_rgba(15,23,42,0.5)] transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
                       <HeroIcon className={cx("size-[18px]", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
@@ -365,7 +364,6 @@ export function AppNav({
                 </Link>
               );
             })}
-          </div>
         </div>
       </nav>
     </>
