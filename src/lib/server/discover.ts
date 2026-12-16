@@ -72,6 +72,19 @@ export async function saveDiscovery(
   return { username, isPublic, items, bio };
 }
 
+/** Whether the user has finished the profile onboarding wizard. */
+export async function isOnboarded(userId: string): Promise<boolean> {
+  const [p] = await q<{ onboarded_at: string | null }>("select onboarded_at from public.profiles where id = $1", [userId]);
+  return Boolean(p?.onboarded_at);
+}
+
+/** Save the display name (optional) and mark profile onboarding as done. */
+export async function completeOnboarding(userId: string, name?: string): Promise<void> {
+  const n = typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  if (n) await q("update public.profiles set display_name = $2 where id = $1", [userId, n]);
+  await q("update public.profiles set onboarded_at = coalesce(onboarded_at, now()) where id = $1", [userId]);
+}
+
 export async function usernameAvailable(userId: string, raw: string): Promise<{ ok: boolean; error?: string }> {
   const handle = cleanUsername(raw);
   const err = usernameError(handle);
@@ -242,6 +255,22 @@ export async function connections(
     [viewerId, card.id, DEFAULT_COVER, limit],
   );
   return { name: card.name, username: card.username, people: rows };
+}
+
+/** Public profiles to suggest when there's no personalised signal yet (onboarding). */
+export async function popularProfiles(viewerId: string, limit = 12): Promise<PersonResult[]> {
+  const rows = await q<PersonResult>(
+    `select p.id, p.username, coalesce(nullif(p.display_name, ''), 'Member') as name, p.avatar_emoji,
+            coalesce(p.cover, $2) as cover, coalesce(s.level, 1) as level, coalesce(s.streak, 0) as streak,
+            ${IS_FRIEND} as "isFriend", ${IS_FOLLOWING} as "isFollowing"
+       from public.profiles p left join public.share_snapshots s on s.user_id = p.id
+      where p.profile_public and p.username is not null and p.id <> $1 and ${NOT_BLOCKED}
+        and not ${IS_FOLLOWING}
+      order by coalesce(s.level, 1) desc, s.streak desc nulls last
+      limit $3`,
+    [viewerId, DEFAULT_COVER, limit],
+  );
+  return rows;
 }
 
 /** Search public profiles by username or display name. */

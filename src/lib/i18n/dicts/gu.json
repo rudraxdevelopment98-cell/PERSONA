@@ -1918,5 +1918,22 @@
   "Follow requests": "ફોલો વિનંતીઓ",
   "No follow requests": "કોઈ ફોલો વિનંતી નથી",
   "When someone asks to follow your private account, they'll show up here.": "જ્યારે કોઈ તમારા ખાનગી એકાઉન્ટને ફોલો કરવા માંગશે, ત્યારે તેઓ અહીં દેખાશે.",
-  "{0} people want to follow you": "{0} લોકો તમને ફોલો કરવા માંગે છે"
+  "{0} people want to follow you": "{0} લોકો તમને ફોલો કરવા માંગે છે",
+  "Welcome to PERSONA": "PERSONA માં આપનું સ્વાગત છે",
+  "Let's set up your profile in a few quick steps — you can change anything later in Settings.": "થોડા ઝડપી પગલાંમાં તમારી પ્રોફાઇલ સેટ કરો — તમે પછી સેટિંગ્સમાં કંઈપણ બદલી શકો છો.",
+  "Make it yours": "તેને તમારું બનાવો",
+  "Pick an avatar and a cover colour.": "એક અવતાર અને કવર રંગ પસંદ કરો.",
+  "Display name": "પ્રદર્શિત નામ",
+  "Choose a username": "યુઝરનેમ પસંદ કરો",
+  "This is how people find and @mention you.": "આ રીતે લોકો તમને શોધે અને @મેન્શન કરે છે.",
+  "Only followers you approve can see your profile.": "ફક્ત તમે મંજૂર કરેલા ફોલોઅર જ તમારી પ્રોફાઇલ જોઈ શકે છે.",
+  "Anyone can find you and follow instantly.": "કોઈપણ તમને શોધીને તરત ફોલો કરી શકે છે.",
+  "Add a short bio": "ટૂંકું બાયો ઉમેરો",
+  "One line about you and what you're working on.": "તમારા વિશે અને તમે શેના પર કામ કરો છો તેની એક લીટી.",
+  "Follow a few people": "થોડા લોકોને ફોલો કરો",
+  "Their stories and progress show up in your feed.": "તેમની વાર્તાઓ અને પ્રગતિ તમારી ફીડમાં દેખાય છે.",
+  "No one to suggest yet — you can find people in Search any time.": "હજી કોઈ સૂચન નથી — તમે કોઈપણ સમયે સર્ચમાં લોકોને શોધી શકો છો.",
+  "Setting up…": "સેટ થઈ રહ્યું છે…",
+  "Finish": "પૂર્ણ કરો",
+  "Skip": "છોડો"
 }

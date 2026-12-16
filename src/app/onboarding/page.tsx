@@ -31,7 +31,7 @@ export default async function OnboardingPage() {
     .eq("status", "completed")
     .limit(1)
     .maybeSingle();
-  const next = baseline ? await homeDest() : "/assessment";
+  const next = baseline ? await homeDest() : "/getting-started";
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">

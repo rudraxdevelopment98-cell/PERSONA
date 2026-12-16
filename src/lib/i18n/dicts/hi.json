@@ -1918,5 +1918,22 @@
   "Follow requests": "फ़ॉलो रिक्वेस्ट",
   "No follow requests": "कोई फ़ॉलो रिक्वेस्ट नहीं",
   "When someone asks to follow your private account, they'll show up here.": "जब कोई आपके निजी अकाउंट को फ़ॉलो करना चाहेगा, तो वे यहाँ दिखेंगे।",
-  "{0} people want to follow you": "{0} लोग आपको फ़ॉलो करना चाहते हैं"
+  "{0} people want to follow you": "{0} लोग आपको फ़ॉलो करना चाहते हैं",
+  "Welcome to PERSONA": "PERSONA में आपका स्वागत है",
+  "Let's set up your profile in a few quick steps — you can change anything later in Settings.": "कुछ आसान चरणों में अपनी प्रोफ़ाइल सेट करें — आप बाद में सेटिंग्स में कुछ भी बदल सकते हैं।",
+  "Make it yours": "इसे अपना बनाएं",
+  "Pick an avatar and a cover colour.": "एक अवतार और कवर रंग चुनें।",
+  "Display name": "प्रदर्शित नाम",
+  "Choose a username": "यूज़रनेम चुनें",
+  "This is how people find and @mention you.": "इससे लोग आपको ढूँढते और @मेंशन करते हैं।",
+  "Only followers you approve can see your profile.": "केवल वे फ़ॉलोअर जिन्हें आप स्वीकार करें, आपकी प्रोफ़ाइल देख सकते हैं।",
+  "Anyone can find you and follow instantly.": "कोई भी आपको ढूँढकर तुरंत फ़ॉलो कर सकता है।",
+  "Add a short bio": "एक छोटा बायो जोड़ें",
+  "One line about you and what you're working on.": "आपके और आप किस पर काम कर रहे हैं, उसके बारे में एक पंक्ति।",
+  "Follow a few people": "कुछ लोगों को फ़ॉलो करें",
+  "Their stories and progress show up in your feed.": "उनकी कहानियाँ और प्रगति आपकी फ़ीड में दिखेंगी।",
+  "No one to suggest yet — you can find people in Search any time.": "अभी कोई सुझाव नहीं — आप कभी भी सर्च में लोगों को ढूँढ सकते हैं।",
+  "Setting up…": "सेट किया जा रहा है…",
+  "Finish": "पूरा करें",
+  "Skip": "छोड़ें"
 }
