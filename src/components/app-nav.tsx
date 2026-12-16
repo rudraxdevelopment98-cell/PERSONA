@@ -302,16 +302,6 @@ export function AppNav({
         </div>
       </aside>
 
-      {/* Soft edge behind the floating tab bar so content fades out instead of a hard cut. */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden"
-        style={{ height: "calc(env(safe-area-inset-bottom) + 5rem)" }}
-      >
-        <div className="absolute inset-0 backdrop-blur-lg [mask-image:linear-gradient(to_top,#000_46%,transparent)] [-webkit-mask-image:linear-gradient(to_top,#000_46%,transparent)]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/75 to-transparent" />
-      </div>
-
       {/* Mobile top bar — flat Instagram-style header (wordmark left, actions right) */}
       <header
         className="sticky top-0 z-30 border-b border-line bg-bg lg:hidden"
@@ -336,40 +326,46 @@ export function AppNav({
         </div>
       </header>
 
-      {/* Mobile tab bar — floating liquid-glass pill, today's session in the middle */}
+      {/* Mobile tab bar — full-width Instagram-style bar with Apple liquid-glass material */}
       <nav
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 lg:hidden"
-        style={{ paddingBottom: "max(0.7rem, env(safe-area-inset-bottom))" }}
+        className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
         aria-label={t("Main")}
       >
-        <div className="pointer-events-auto relative grid h-[3.4rem] w-full max-w-sm transform-gpu grid-cols-5 items-center rounded-[1.6rem] border border-white/30 bg-gradient-to-b from-surface/55 to-surface/30 px-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-1px_2px_rgba(255,255,255,0.12),0_16px_44px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150">
-          <Sheen radius="rounded-[1.6rem]" />
-          {TABS.map((it) => {
-            const active = activeHref === it.href;
-            const hero = Boolean(it.hero);
-            const HeroIcon = it.icon ?? Play;
-            return (
-              <Link
-                key={it.href}
-                href={it.href}
-                aria-label={t(it.label)}
-                aria-current={active ? "page" : undefined}
-                className="flex h-full items-center justify-center"
-              >
-                {hero ? (
-                  <span className={cx("bg-brand flex size-11 items-center justify-center rounded-[1.1rem] text-white shadow-raised transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
-                    <HeroIcon className={cx("size-[18px]", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
-                  </span>
-                ) : it.icon ? (
-                  <span className={cx("flex size-10 items-center justify-center rounded-xl transition-all active:scale-90", active && "bg-primary-soft")}>
-                    <it.icon className={cx("size-[22px] transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
-                  </span>
-                ) : (
-                  <Avatar name={name} active={active} />
-                )}
-              </Link>
-            );
-          })}
+        <div
+          className="relative transform-gpu border-t border-white/25 bg-surface/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_-10px_34px_-16px_rgba(15,23,42,0.5)] backdrop-blur-2xl backdrop-saturate-[1.8]"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          {/* top tint glow + sheen for the glass depth */}
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+          <Sheen radius="rounded-none" />
+          <div className="relative grid h-[3.6rem] grid-cols-5 items-center px-2">
+            {TABS.map((it) => {
+              const active = activeHref === it.href;
+              const hero = Boolean(it.hero);
+              const HeroIcon = it.icon ?? Play;
+              return (
+                <Link
+                  key={it.href}
+                  href={it.href}
+                  aria-label={t(it.label)}
+                  aria-current={active ? "page" : undefined}
+                  className="flex h-full items-center justify-center"
+                >
+                  {hero ? (
+                    <span className={cx("bg-brand flex size-11 items-center justify-center rounded-[1.1rem] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_8px_20px_-6px_rgba(15,23,42,0.5)] transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
+                      <HeroIcon className={cx("size-[18px]", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
+                    </span>
+                  ) : it.icon ? (
+                    <span className={cx("flex size-10 items-center justify-center rounded-xl transition-all active:scale-90", active && "bg-primary-soft")}>
+                      <it.icon className={cx("size-[22px] transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
+                    </span>
+                  ) : (
+                    <Avatar name={name} active={active} />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </>
