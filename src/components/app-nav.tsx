@@ -34,10 +34,10 @@ type Tab = {
 const PILLARS: Tab[] = [
   { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/welcome"], tour: "home" },
   {
-    href: "/today",
+    href: "/growth",
     label: "Growth",
     icon: TrendingUp,
-    match: ["/today", "/practice", "/progress", "/goals", "/coach", "/calm", "/decision-lab", "/communication-lab", "/journal", "/programme", "/achievements"],
+    match: ["/growth", "/today", "/practice", "/progress", "/goals", "/coach", "/calm", "/decision-lab", "/communication-lab", "/journal", "/programme", "/achievements"],
     tour: "growth",
   },
   { href: "/stories", label: "Stories", icon: BookOpen, match: ["/stories"], tour: "stories", feature: "stories" },
@@ -56,6 +56,7 @@ const TITLE_MAP: [string, string][] = [
   ["/stories/by", "Profile"],
   ["/messages", "Messages"],
   ["/play", "Play"],
+  ["/growth", "Growth"],
   ["/today", "Today"],
   ["/me", "Profile"],
   ["/dashboard", "Home"],
