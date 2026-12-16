@@ -308,13 +308,18 @@ export function AppNav({
         className="sticky top-0 z-30 lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        {/* Backdrop blur that fades out over a tall zone so content melts in instead of a hard edge */}
+        {/* Soft frosted glass covering the whole bar (behind the title, up to the top) and
+            melting into the content below. Pure blur that fades out — no colour-wash gradient,
+            so content stays visible (blurred) instead of fading to white. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 backdrop-blur-2xl backdrop-saturate-150 [mask-image:linear-gradient(to_bottom,#000,#000_30%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000,#000_30%,transparent)]"
+          className="pointer-events-none absolute inset-x-0 -top-px -bottom-16 backdrop-blur-2xl backdrop-saturate-[1.7] [mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)]"
         />
-        {/* Colour wash on top of the blur, also fading to transparent over the same tall zone */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 bg-gradient-to-b from-bg via-bg/75 to-transparent" />
+        {/* Whisper-thin uniform tint (single alpha, no gradient stops → no banding) just for text legibility. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -top-px -bottom-16 bg-bg/20 [mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)]"
+        />
         <div className="relative flex h-12 items-center justify-between gap-2 px-4">
           {showTitle ? (
             <span className="min-w-0 truncate text-[17px] font-extrabold tracking-tight text-ink">{t(title!)}</span>

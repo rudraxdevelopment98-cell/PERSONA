@@ -151,7 +151,7 @@ export function Reader({ story, parts, comments: comments0, canComment, coins: c
 
         <div className="mt-3 flex items-center gap-2.5">
           <Avatar name={story.author.name} emoji={story.author.avatar} />
-          <Link href={story.author.username ? `/stories/by/${story.author.username}` : "#"} className="min-w-0 flex-1">
+          <Link href={story.author.username ? `/u/${story.author.username}` : "#"} className="min-w-0 flex-1">
             <p className="truncate font-bold text-ink">{story.author.name}</p>
             {story.author.username && <p className="truncate text-xs text-muted">@{story.author.username}</p>}
           </Link>

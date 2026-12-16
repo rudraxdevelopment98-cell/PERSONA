@@ -18,7 +18,7 @@ export async function PeopleList({ people, emptyIcon, emptyTitle, emptyText }: {
         );
         return (
           <li key={p.id}>
-            {p.username ? <Link href={`/stories/by/${p.username}`} className="block transition hover:bg-bg">{inner}</Link> : <div>{inner}</div>}
+            {p.username ? <Link href={`/u/${p.username}`} className="block transition hover:bg-bg">{inner}</Link> : <div>{inner}</div>}
           </li>
         );
       })}

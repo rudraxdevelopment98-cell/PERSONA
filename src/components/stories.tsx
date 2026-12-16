@@ -196,7 +196,7 @@ export function FeedCard({ card }: { card: Card }) {
     <article className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
       <div className="flex items-center gap-2.5 px-4 py-3">
         <Avatar name={card.author.name} emoji={card.author.avatar} size="size-9" ring />
-        <Link href={card.author.username ? `/stories/by/${card.author.username}` : `/stories/${card.id}`} className="min-w-0 flex-1">
+        <Link href={card.author.username ? `/u/${card.author.username}` : `/stories/${card.id}`} className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-ink">{card.author.name}</p>
           {card.author.username && <p className="truncate text-xs text-muted">@{card.author.username}</p>}
         </Link>

@@ -12,7 +12,7 @@ export function ProfileActions({ username }: { username: string | null }) {
 
   const share = async () => {
     if (!username) return;
-    const url = `${location.origin}/stories/by/${username}`;
+    const url = `${location.origin}/u/${username}`;
     try {
       if (navigator.share) await navigator.share({ title: "PERSONA 90", url });
       else {
