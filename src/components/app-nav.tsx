@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, Dumbbell, Flame, Gem, Home, LogOut, MessageCircle, Play, Plus, Search, ShieldCheck, TrendingUp } from "lucide-react";
 import { Logo } from "./logo";
+import { FeatureTour } from "./feature-tour";
 import { LanguageMenu } from "./language-menu";
 import type { Language } from "@/lib/ai/prompts";
 import { ProgressRing, cx } from "./ui";
@@ -348,6 +349,7 @@ export function AppNav({
                 href={it.href}
                 aria-label={t(it.label)}
                 aria-current={active ? "page" : undefined}
+                data-tour={`nav-${it.label.toLowerCase()}`}
                 className="relative flex h-full items-center justify-center"
               >
                   {hero ? (
@@ -366,6 +368,9 @@ export function AppNav({
             })}
         </div>
       </nav>
+
+      {/* First-run guided tour over the dock (home feed only). */}
+      <FeatureTour enabled={stories && path === homeHref} />
     </>
   );
 }
