@@ -302,16 +302,7 @@ export function AppNav({
         </div>
       </aside>
 
-      {/* Soft edges (iOS / Instagram style): content fades + blurs into the
-          background under the top bar and behind the tab bar instead of a hard cut. */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 lg:hidden"
-        style={{ height: "calc(env(safe-area-inset-top) + 3.25rem)" }}
-      >
-        <div className="absolute inset-0 backdrop-blur-lg [mask-image:linear-gradient(to_bottom,#000_42%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_42%,transparent)]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/75 to-transparent" />
-      </div>
+      {/* Soft edge behind the floating tab bar so content fades out instead of a hard cut. */}
       <div
         aria-hidden
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden"
@@ -321,17 +312,16 @@ export function AppNav({
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/75 to-transparent" />
       </div>
 
-      {/* Mobile top bar — floating liquid-glass pill, stays put (no auto-hide) */}
+      {/* Mobile top bar — flat Instagram-style header (wordmark left, actions right) */}
       <header
-        className="pointer-events-none sticky top-0 z-30 px-3 lg:hidden"
-        style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
+        className="sticky top-0 z-30 border-b border-line bg-bg lg:hidden"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <div className="pointer-events-auto relative flex h-12 transform-gpu items-center justify-between gap-2 rounded-full border border-white/30 bg-gradient-to-b from-bg/55 to-bg/30 px-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),inset_0_-1px_2px_rgba(255,255,255,0.12),0_10px_30px_-12px_rgba(15,23,42,0.5)] ring-1 ring-black/5 backdrop-blur-xl backdrop-saturate-150 min-[380px]:px-4">
-          <Sheen radius="rounded-full" />
+        <div className="flex h-12 items-center justify-between gap-2 px-4">
           {showTitle ? (
-            <span className="min-w-0 truncate pl-1 text-[15px] font-extrabold tracking-tight text-ink">{t(title!)}</span>
+            <span className="min-w-0 truncate text-[17px] font-extrabold tracking-tight text-ink">{t(title!)}</span>
           ) : (
-            <Link href={homeHref} aria-label={t("Home")}>
+            <Link href={homeHref} aria-label={t("Home")} className="shrink-0">
               <Logo />
             </Link>
           )}
