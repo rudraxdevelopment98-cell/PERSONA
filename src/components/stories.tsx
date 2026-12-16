@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { BookOpen, Bookmark, Eye, Heart, UserPlus, UserCheck } from "lucide-react";
+import { BookOpen, Bookmark, Clock, Eye, Heart, UserPlus, UserCheck } from "lucide-react";
 import { coverAccent, coverGradient } from "@/lib/domain/moments";
 import { likeStoryAction, saveStoryAction, followAuthorAction } from "@/app/(app)/stories-actions";
 import type { StoryCard as Card } from "@/lib/server/stories";
@@ -95,18 +95,42 @@ export function SaveButton({ storyId, saved: saved0 }: { storyId: string; saved:
   );
 }
 
-export function FollowButton({ authorId, following: f0, className }: { authorId: string; following: boolean; className?: string }) {
+export function FollowButton({
+  authorId,
+  following: f0,
+  requested: r0 = false,
+  isPrivate = false,
+  className,
+}: {
+  authorId: string;
+  following: boolean;
+  requested?: boolean;
+  isPrivate?: boolean;
+  className?: string;
+}) {
   const t = useT();
-  const [f, setF] = useState(f0);
+  const [state, setState] = useState<"none" | "following" | "requested">(f0 ? "following" : r0 ? "requested" : "none");
   const [pending, start] = useTransition();
+
+  const toggle = () => {
+    haptic();
+    // Optimistic: follow a private account => request; a public one => follow.
+    setState((s) => (s === "none" ? (isPrivate ? "requested" : "following") : "none"));
+    start(async () => {
+      const r = await followAuthorAction(authorId);
+      if (r.data) setState(r.data.following ? "following" : r.data.requested ? "requested" : "none");
+    });
+  };
+
+  const soft = state !== "none";
   return (
     <button
       type="button"
-      onClick={() => { haptic(); setF((v) => !v); start(async () => { const r = await followAuthorAction(authorId); if (r.data) setF(r.data.following); }); }}
+      onClick={toggle}
       disabled={pending}
-      className={cx("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition active:scale-95", f ? "bg-primary-soft text-ink" : "border-2 border-accent text-accent hover:bg-accent-soft", className)}
+      className={cx("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition active:scale-95", soft ? "bg-primary-soft text-ink" : "border-2 border-accent text-accent hover:bg-accent-soft", className)}
     >
-      {f ? <><UserCheck className="size-4" /> {t("Following")}</> : <><UserPlus className="size-4" /> {t("Follow")}</>}
+      {state === "following" ? <><UserCheck className="size-4" /> {t("Following")}</> : state === "requested" ? <><Clock className="size-4" /> {t("Requested")}</> : <><UserPlus className="size-4" /> {t("Follow")}</>}
     </button>
   );
 }

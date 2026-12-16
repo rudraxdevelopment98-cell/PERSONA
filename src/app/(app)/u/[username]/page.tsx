@@ -47,16 +47,33 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             <FaceAvatar name={p.name} emoji={p.avatar_emoji} cover={p.cover} size="xl" className="ring-4 ring-surface" />
             <div className="flex items-center gap-2 pb-1">
               {messagingOn && <Link href={`/messages/${p.id}`} aria-label={t("Message")} className="inline-flex size-9 items-center justify-center rounded-full border border-line text-ink transition hover:bg-bg active:scale-95"><MessageCircle className="size-4" /></Link>}
-              {!p.isSelf && <FollowButton authorId={p.id} following={p.isFollowing} />}
+              {!p.isSelf && <FollowButton authorId={p.id} following={p.isFollowing} requested={p.isRequested} isPrivate={!p.isPublic} />}
             </div>
           </div>
           <h1 className="mt-3 text-xl font-extrabold">{p.name}</h1>
-          <p className="text-sm text-muted">@{p.username}{!p.isPublic && (p.isSelf || p.isFriend) ? ` · ${t("Private profile")}` : ""}</p>
+          <p className="text-sm text-muted">@{p.username}{!p.isPublic ? ` · ${t("Private")}` : ""}</p>
           <div className="mt-3 flex items-center gap-5 text-sm">
-            <Link href={`/u/${p.username}/followers`} className="transition hover:text-primary"><span className="font-extrabold text-ink tabular-nums">{p.followers}</span> <span className="text-muted">{t("followers")}</span></Link>
-            <Link href={`/u/${p.username}/following`} className="transition hover:text-primary"><span className="font-extrabold text-ink tabular-nums">{p.following}</span> <span className="text-muted">{t("following")}</span></Link>
+            {p.locked ? (
+              <>
+                <span><span className="font-extrabold text-ink tabular-nums">{p.followers}</span> <span className="text-muted">{t("followers")}</span></span>
+                <span><span className="font-extrabold text-ink tabular-nums">{p.following}</span> <span className="text-muted">{t("following")}</span></span>
+              </>
+            ) : (
+              <>
+                <Link href={`/u/${p.username}/followers`} className="transition hover:text-primary"><span className="font-extrabold text-ink tabular-nums">{p.followers}</span> <span className="text-muted">{t("followers")}</span></Link>
+                <Link href={`/u/${p.username}/following`} className="transition hover:text-primary"><span className="font-extrabold text-ink tabular-nums">{p.following}</span> <span className="text-muted">{t("following")}</span></Link>
+              </>
+            )}
           </div>
           {p.bio && <p className="mt-3 text-sm leading-relaxed">{p.bio}</p>}
+
+          {p.locked && (
+            <div className="mt-5 flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-bg/60 px-4 py-7 text-center">
+              <Lock className="size-6 text-muted" />
+              <p className="font-bold text-ink">{t("This account is private")}</p>
+              <p className="text-sm text-muted">{p.isRequested ? t("Your follow request is pending.") : t("Follow this account to see their stories and progress.")}</p>
+            </div>
+          )}
 
           {(p.level != null || p.streak != null) && (
             <div className="mt-4 flex flex-wrap gap-2">

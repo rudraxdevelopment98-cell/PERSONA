@@ -1909,5 +1909,14 @@
   "No chats or public profiles match. They may be private.": "कोई चैट या सार्वजनिक प्रोफ़ाइल मेल नहीं खाती। वे निजी हो सकती हैं।",
   "Start a new chat": "नई चैट शुरू करें",
   "Search a name above, or open someone's profile and tap Message to start a conversation.": "ऊपर नाम खोजें, या किसी की प्रोफ़ाइल खोलकर मैसेज पर टैप करके बातचीत शुरू करें।",
-  "Yesterday": "कल"
+  "Yesterday": "कल",
+  "This account is private": "यह अकाउंट निजी है",
+  "Your follow request is pending.": "आपकी फ़ॉलो रिक्वेस्ट लंबित है।",
+  "Follow this account to see their stories and progress.": "इनकी कहानियाँ और प्रगति देखने के लिए फ़ॉलो करें।",
+  "Confirmed": "स्वीकृत",
+  "Deleted": "हटाया गया",
+  "Follow requests": "फ़ॉलो रिक्वेस्ट",
+  "No follow requests": "कोई फ़ॉलो रिक्वेस्ट नहीं",
+  "When someone asks to follow your private account, they'll show up here.": "जब कोई आपके निजी अकाउंट को फ़ॉलो करना चाहेगा, तो वे यहाँ दिखेंगे।",
+  "{0} people want to follow you": "{0} लोग आपको फ़ॉलो करना चाहते हैं"
 }

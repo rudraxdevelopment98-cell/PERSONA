@@ -75,7 +75,15 @@ export async function saveStoryAction(storyId: string) {
 }
 
 export async function followAuthorAction(authorId: string) {
-  return wrap(async (u) => ({ following: await stories.toggleFollow(u.id, authorId) }));
+  return wrap((u) => stories.toggleFollow(u.id, authorId));
+}
+
+export async function respondFollowAction(followerId: string, accept: boolean) {
+  return wrap(async (u) => {
+    await stories.respondFollow(u.id, followerId, Boolean(accept));
+    revalidatePath("/follow-requests");
+    return { ok: true };
+  });
 }
 
 export async function commentAction(storyId: string, body: string) {

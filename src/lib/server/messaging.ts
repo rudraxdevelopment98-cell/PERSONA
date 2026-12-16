@@ -43,7 +43,7 @@ async function autoAccept(recipientId: string, senderId: string): Promise<boolea
   const [lo, hi] = pair(recipientId, senderId);
   const rows = await q(
     `select 1 where
-       exists (select 1 from public.story_follows f where f.follower_id = $1 and f.author_id = $2)
+       exists (select 1 from public.story_follows f where f.follower_id = $1 and f.author_id = $2 and f.status = 'accepted')
        or exists (select 1 from public.friendships fr where fr.user_low = $3 and fr.user_high = $4 and fr.status = 'accepted')`,
     [recipientId, senderId, lo, hi],
   );

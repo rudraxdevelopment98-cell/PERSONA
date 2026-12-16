@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, Fingerprint, Gem, PenLine, Settings, Users, UsersRound } from "lucide-react";
+import { BookOpen, ClipboardList, Fingerprint, Gem, PenLine, Settings, UserPlus, Users, UsersRound } from "lucide-react";
 import { isAdmin } from "@/lib/server/admin";
 import { IconTile, cx } from "@/components/ui";
 import { getGamification } from "@/lib/server/gamification";
@@ -7,7 +7,7 @@ import { getUserState } from "@/lib/server/state";
 import { getProfileCard } from "@/lib/server/moments";
 import { getDiscovery } from "@/lib/server/discover";
 import { profileStats } from "@/lib/server/profilehub";
-import { authorStories } from "@/lib/server/stories";
+import { authorStories, pendingFollowerCount } from "@/lib/server/stories";
 import { isFeatureHidden } from "@/lib/server/features";
 import { FaceAvatar } from "@/components/moments";
 import { StoryGrid } from "@/components/stories";
@@ -28,12 +28,13 @@ export default async function MePage() {
   const t = await getT();
   const [{ state, user }, { stats, level }] = await Promise.all([getUserState(), getGamification()]);
   const name = state.profile.display_name || state.email?.split("@")[0] || "You";
-  const [card, disc, rel, admin, storiesHidden] = await Promise.all([
+  const [card, disc, rel, admin, storiesHidden, followReqs] = await Promise.all([
     getProfileCard(user.id),
     getDiscovery(user.id),
     profileStats(user.id),
     isAdmin(user.id).catch(() => false),
     isFeatureHidden("stories"),
+    pendingFollowerCount(user.id).catch(() => 0),
   ]);
   const myStories = storiesHidden ? [] : await authorStories(user.id);
 
@@ -75,6 +76,18 @@ export default async function MePage() {
 
       {/* edit / share */}
       <ProfileActions username={disc.username} />
+
+      {/* follow requests (private accounts) */}
+      {followReqs > 0 && (
+        <Link href="/follow-requests" className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-3 transition hover:bg-bg">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent"><UserPlus className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-ink">{t("Follow requests")}</p>
+            <p className="truncate text-sm text-muted">{t("{0} people want to follow you", followReqs)}</p>
+          </div>
+          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white">{followReqs}</span>
+        </Link>
+      )}
 
       {/* slim level */}
       <Link href="/achievements" className="mb-6 block">

@@ -1909,5 +1909,14 @@
   "No chats or public profiles match. They may be private.": "કોઈ ચેટ કે સાર્વજનિક પ્રોફાઇલ મેળ ખાતી નથી. તે ખાનગી હોઈ શકે છે.",
   "Start a new chat": "નવી ચેટ શરૂ કરો",
   "Search a name above, or open someone's profile and tap Message to start a conversation.": "ઉપર નામ શોધો, અથવા કોઈની પ્રોફાઇલ ખોલીને મેસેજ પર ટૅપ કરીને વાતચીત શરૂ કરો.",
-  "Yesterday": "ગઈકાલે"
+  "Yesterday": "ગઈકાલે",
+  "This account is private": "આ એકાઉન્ટ ખાનગી છે",
+  "Your follow request is pending.": "તમારી ફોલો વિનંતી બાકી છે.",
+  "Follow this account to see their stories and progress.": "તેમની વાર્તાઓ અને પ્રગતિ જોવા માટે આ એકાઉન્ટ ફોલો કરો.",
+  "Confirmed": "સ્વીકાર્યું",
+  "Deleted": "કાઢી નાખ્યું",
+  "Follow requests": "ફોલો વિનંતીઓ",
+  "No follow requests": "કોઈ ફોલો વિનંતી નથી",
+  "When someone asks to follow your private account, they'll show up here.": "જ્યારે કોઈ તમારા ખાનગી એકાઉન્ટને ફોલો કરવા માંગશે, ત્યારે તેઓ અહીં દેખાશે.",
+  "{0} people want to follow you": "{0} લોકો તમને ફોલો કરવા માંગે છે"
 }

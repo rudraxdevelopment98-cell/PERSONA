@@ -12,8 +12,8 @@ export type ProfileStats = { followers: number; following: number; friends: numb
 export async function profileStats(userId: string): Promise<ProfileStats> {
   const [r] = await q<{ followers: string; following: string; friends: string }>(
     `select
-       (select count(*) from public.story_follows where author_id = $1) as followers,
-       (select count(*) from public.story_follows where follower_id = $1) as following,
+       (select count(*) from public.story_follows where author_id = $1 and status = 'accepted') as followers,
+       (select count(*) from public.story_follows where follower_id = $1 and status = 'accepted') as following,
        (select count(*) from public.friendships where (user_low = $1 or user_high = $1) and status = 'accepted') as friends`,
     [userId],
   );
@@ -28,7 +28,7 @@ const toPerson = (r: Record<string, unknown>): Person => ({ id: r.id as string, 
 /** People who follow this user. */
 export async function followersList(userId: string): Promise<Person[]> {
   const rows = await q<Record<string, unknown>>(
-    `select ${PEOPLE_COLS} from public.story_follows f join public.profiles p on p.id = f.follower_id where f.author_id = $1 order by f.created_at desc limit 500`,
+    `select ${PEOPLE_COLS} from public.story_follows f join public.profiles p on p.id = f.follower_id where f.author_id = $1 and f.status = 'accepted' order by f.created_at desc limit 500`,
     [userId],
   );
   return rows.map(toPerson);
@@ -37,7 +37,7 @@ export async function followersList(userId: string): Promise<Person[]> {
 /** People this user follows. */
 export async function followingList(userId: string): Promise<Person[]> {
   const rows = await q<Record<string, unknown>>(
-    `select ${PEOPLE_COLS} from public.story_follows f join public.profiles p on p.id = f.author_id where f.follower_id = $1 order by f.created_at desc limit 500`,
+    `select ${PEOPLE_COLS} from public.story_follows f join public.profiles p on p.id = f.author_id where f.follower_id = $1 and f.status = 'accepted' order by f.created_at desc limit 500`,
     [userId],
   );
   return rows.map(toPerson);

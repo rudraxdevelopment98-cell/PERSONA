@@ -89,6 +89,9 @@ export type PublicCard = {
   isSelf: boolean;
   isFriend: boolean;
   isFollowing: boolean;
+  isRequested: boolean;
+  /** A private account the viewer can't see into yet (not self/friend/accepted follower). */
+  locked: boolean;
   followers: number;
   following: number;
   isPublic: boolean;
@@ -129,23 +132,26 @@ export async function publicProfile(viewerId: string | null, handle: string): Pr
   const isSelf = viewerId === p.id;
   let isFriend = false;
   let isFollowing = false;
+  let isRequested = false;
   let blocked = false;
   if (viewerId && !isSelf) {
     const [lo, hi] = viewerId < p.id ? [viewerId, p.id] : [p.id, viewerId];
     const [rel] = await q<{ status: string }>("select status from public.friendships where user_low = $1 and user_high = $2", [lo, hi]);
     isFriend = rel?.status === "accepted";
     blocked = rel?.status === "blocked";
-    const [f] = await q<{ n: string }>("select count(*) as n from public.story_follows where author_id = $1 and follower_id = $2", [p.id, viewerId]);
-    isFollowing = Number(f?.n ?? 0) > 0;
+    const [f] = await q<{ status: string }>("select status from public.story_follows where author_id = $1 and follower_id = $2", [p.id, viewerId]);
+    isFollowing = f?.status === "accepted";
+    isRequested = f?.status === "pending";
   }
   if (blocked) return null;
-  // Private profile is visible only to the owner and accepted friends.
-  if (!p.profile_public && !isSelf && !isFriend) return null;
 
-  // The owner and friends see everything; a stranger sees only the chosen items.
-  const open = isSelf || isFriend;
+  // The owner, accepted friends and accepted followers see everything. A private
+  // account stays "locked" for everyone else: they see only the header + Follow.
+  const open = isSelf || isFriend || isFollowing;
+  const locked = !p.profile_public && !open;
   const items = new Set((p.public_items as PublicItem[]) ?? []);
-  const show = (k: PublicItem) => open || items.has(k);
+  // A locked private account leaks nothing beyond the header.
+  const show = (k: PublicItem) => open || (p.profile_public && items.has(k));
 
   const [snap] = await q<{
     level: number; level_name: string; xp: number; streak: number; best_streak: number;
@@ -153,8 +159,8 @@ export async function publicProfile(viewerId: string | null, handle: string): Pr
   }>("select level, level_name, xp, streak, best_streak, badges, scores from public.share_snapshots where user_id = $1", [p.id]);
 
   const [counts] = await q<{ followers: string; following: string }>(
-    `select (select count(*) from public.story_follows where author_id = $1) as followers,
-            (select count(*) from public.story_follows where follower_id = $1) as following`,
+    `select (select count(*) from public.story_follows where author_id = $1 and status = 'accepted') as followers,
+            (select count(*) from public.story_follows where follower_id = $1 and status = 'accepted') as following`,
     [p.id],
   );
 
@@ -168,6 +174,8 @@ export async function publicProfile(viewerId: string | null, handle: string): Pr
     isSelf,
     isFriend,
     isFollowing,
+    isRequested,
+    locked,
     followers: Number(counts?.followers ?? 0),
     following: Number(counts?.following ?? 0),
     isPublic: p.profile_public,
@@ -203,7 +211,7 @@ const IS_FRIEND = `exists (
   select 1 from public.friendships f
   where ((f.user_low = $1 and f.user_high = p.id) or (f.user_low = p.id and f.user_high = $1)) and f.status = 'accepted')`;
 const IS_FOLLOWING = `exists (
-  select 1 from public.story_follows sf where sf.author_id = p.id and sf.follower_id = $1)`;
+  select 1 from public.story_follows sf where sf.author_id = p.id and sf.follower_id = $1 and sf.status = 'accepted')`;
 
 /**
  * The followers or following list of a public profile, as `viewerId` may see it.
@@ -216,7 +224,8 @@ export async function connections(
   limit = 200,
 ): Promise<{ name: string; username: string; people: PersonResult[] } | null> {
   const card = await publicProfile(viewerId, handle);
-  if (!card) return null;
+  // A locked private account doesn't expose its follower/following lists.
+  if (!card || card.locked) return null;
   // follower graph: story_follows(author_id = the person, follower_id = their follower)
   const joinCol = kind === "followers" ? "sf.follower_id" : "sf.author_id";
   const matchCol = kind === "followers" ? "sf.author_id" : "sf.follower_id";
@@ -227,7 +236,7 @@ export async function connections(
        from public.story_follows sf
        join public.profiles p on p.id = ${joinCol}
        left join public.share_snapshots s on s.user_id = p.id
-      where ${matchCol} = $2 and p.username is not null and p.profile_public and p.id <> $1 and ${NOT_BLOCKED}
+      where ${matchCol} = $2 and sf.status = 'accepted' and p.username is not null and p.profile_public and p.id <> $1 and ${NOT_BLOCKED}
       order by sf.created_at desc
       limit $4`,
     [viewerId, card.id, DEFAULT_COVER, limit],

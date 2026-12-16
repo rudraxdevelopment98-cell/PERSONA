@@ -153,7 +153,7 @@ export async function getForRead(viewerId: string | null, storyId: string): Prom
     `select s.*, ${partsCount}, ${AUTHOR_COLS},
        (exists (select 1 from public.story_likes l where l.story_id = s.id and l.user_id = $2)) as liked,
        (exists (select 1 from public.story_saves sv where sv.story_id = s.id and sv.user_id = $2)) as saved,
-       (exists (select 1 from public.story_follows f where f.author_id = s.author_id and f.follower_id = $2)) as following
+       (exists (select 1 from public.story_follows f where f.author_id = s.author_id and f.follower_id = $2 and f.status = 'accepted')) as following
      from public.stories s join public.profiles p on p.id = s.author_id where s.id = $1`,
     [storyId, viewerId],
   );
@@ -199,7 +199,7 @@ export async function discover(viewerId: string | null, opts: { tab?: string; ta
   if (opts.q) { add(`%${opts.q.trim().slice(0, 60)}%`); where.push(`(s.title ilike $${params.length} or s.summary ilike $${params.length})`); }
   if (opts.tab === "following") {
     if (!viewerId) return [];
-    where.push(`s.author_id in (select author_id from public.story_follows where follower_id = $1)`);
+    where.push(`s.author_id in (select author_id from public.story_follows where follower_id = $1 and status = 'accepted')`);
   }
   const order =
     opts.tab === "explore" ? "((s.reads + s.likes * 3 + 1) * random()) desc" :
@@ -240,7 +240,7 @@ export async function savedStories(userId: string): Promise<StoryCard[]> {
 export async function authorByUsername(username: string): Promise<{ id: string; name: string; username: string | null; avatar: string | null; cover: string | null; bio: string | null; followers: number } | null> {
   const [p] = await q<Record<string, unknown>>(
     `select id, coalesce(nullif(display_name, ''), 'Member') as name, username, avatar_emoji as avatar, cover, bio,
-       (select count(*)::int from public.story_follows f where f.author_id = profiles.id) as followers
+       (select count(*)::int from public.story_follows f where f.author_id = profiles.id and f.status = 'accepted') as followers
      from public.profiles where lower(username) = lower($1)`,
     [username],
   );
@@ -280,12 +280,50 @@ export async function toggleSave(userId: string, storyId: string): Promise<boole
   return true;
 }
 
-export async function toggleFollow(followerId: string, authorId: string): Promise<boolean> {
+export type FollowState = { following: boolean; requested: boolean };
+
+/**
+ * Follow / unfollow, Instagram-style. Public accounts are followed instantly;
+ * a private account gets a pending request the owner must approve. Tapping again
+ * in any state (following or requested) clears it.
+ */
+export async function toggleFollow(followerId: string, authorId: string): Promise<FollowState> {
   if (followerId === authorId) throw new StoryError("You can't follow yourself.");
   const existing = await q("delete from public.story_follows where follower_id = $1 and author_id = $2 returning 1", [followerId, authorId]);
-  if (existing.length) return false;
-  await q("insert into public.story_follows (follower_id, author_id) values ($1,$2) on conflict do nothing", [followerId, authorId]);
-  return true;
+  if (existing.length) return { following: false, requested: false };
+  const [author] = await q<{ profile_public: boolean }>("select profile_public from public.profiles where id = $1", [authorId]);
+  const pending = !author?.profile_public;
+  await q(
+    "insert into public.story_follows (follower_id, author_id, status) values ($1,$2,$3) on conflict do nothing",
+    [followerId, authorId, pending ? "pending" : "accepted"],
+  );
+  return { following: !pending, requested: pending };
+}
+
+/** People who have asked to follow `ownerId`'s private account (status = pending). */
+export async function pendingFollowers(ownerId: string): Promise<{ id: string; name: string; username: string | null; avatar: string | null; at: string }[]> {
+  const rows = await q<Record<string, unknown>>(
+    `select p.id, coalesce(nullif(p.display_name, ''), 'Member') as name, p.username, p.avatar_emoji as avatar, f.created_at as at
+       from public.story_follows f join public.profiles p on p.id = f.follower_id
+      where f.author_id = $1 and f.status = 'pending'
+      order by f.created_at desc limit 200`,
+    [ownerId],
+  );
+  return rows.map((r) => ({ id: r.id as string, name: r.name as string, username: (r.username as string) ?? null, avatar: (r.avatar as string) ?? null, at: new Date(r.at as string).toISOString() }));
+}
+
+export async function pendingFollowerCount(ownerId: string): Promise<number> {
+  const [r] = await q<{ n: number }>("select count(*)::int as n from public.story_follows where author_id = $1 and status = 'pending'", [ownerId]);
+  return r?.n ?? 0;
+}
+
+/** The owner approves or declines a pending follow request. */
+export async function respondFollow(ownerId: string, followerId: string, accept: boolean): Promise<void> {
+  if (accept) {
+    await q("update public.story_follows set status = 'accepted' where author_id = $1 and follower_id = $2 and status = 'pending'", [ownerId, followerId]);
+  } else {
+    await q("delete from public.story_follows where author_id = $1 and follower_id = $2 and status = 'pending'", [ownerId, followerId]);
+  }
 }
 
 // ---- comments (moderated) ------------------------------------------------
