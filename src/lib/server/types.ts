@@ -26,6 +26,7 @@ export type ProfileRow = {
   gender?: Gender | null;
   date_of_birth?: string | null;
   onboarded_at?: string | null;
+  profile_setup_at?: string | null;
   learn_from_coach?: boolean | null;
   learn_from_journal?: boolean | null;
   language: Language;

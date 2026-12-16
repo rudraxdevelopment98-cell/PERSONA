@@ -72,17 +72,17 @@ export async function saveDiscovery(
   return { username, isPublic, items, bio };
 }
 
-/** Whether the user has finished the profile onboarding wizard. */
+/** Whether the user has finished the profile setup wizard (avatar/username/bio/follow). */
 export async function isOnboarded(userId: string): Promise<boolean> {
-  const [p] = await q<{ onboarded_at: string | null }>("select onboarded_at from public.profiles where id = $1", [userId]);
-  return Boolean(p?.onboarded_at);
+  const [p] = await q<{ profile_setup_at: string | null }>("select profile_setup_at from public.profiles where id = $1", [userId]);
+  return Boolean(p?.profile_setup_at);
 }
 
-/** Save the display name (optional) and mark profile onboarding as done. */
+/** Save the display name (optional) and mark the profile setup wizard as done. */
 export async function completeOnboarding(userId: string, name?: string): Promise<void> {
   const n = typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 80) : "";
   if (n) await q("update public.profiles set display_name = $2 where id = $1", [userId, n]);
-  await q("update public.profiles set onboarded_at = coalesce(onboarded_at, now()) where id = $1", [userId]);
+  await q("update public.profiles set profile_setup_at = coalesce(profile_setup_at, now()) where id = $1", [userId]);
 }
 
 export async function usernameAvailable(userId: string, raw: string): Promise<{ ok: boolean; error?: string }> {
