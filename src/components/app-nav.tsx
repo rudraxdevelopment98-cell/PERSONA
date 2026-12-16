@@ -308,13 +308,13 @@ export function AppNav({
         className="sticky top-0 z-30 lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        {/* Backdrop blur that fades out toward the bottom so content melts in instead of a hard edge */}
+        {/* Backdrop blur that fades out over a tall zone so content melts in instead of a hard edge */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 backdrop-blur-xl backdrop-saturate-150 [mask-image:linear-gradient(to_bottom,#000,#000_55%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000,#000_55%,transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 backdrop-blur-2xl backdrop-saturate-150 [mask-image:linear-gradient(to_bottom,#000,#000_30%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000,#000_30%,transparent)]"
         />
-        {/* Colour wash on top of the blur, also fading to transparent */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 bg-gradient-to-b from-bg via-bg/80 to-transparent" />
+        {/* Colour wash on top of the blur, also fading to transparent over the same tall zone */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 bg-gradient-to-b from-bg via-bg/75 to-transparent" />
         <div className="relative flex h-12 items-center justify-between gap-2 px-4">
           {showTitle ? (
             <span className="min-w-0 truncate text-[17px] font-extrabold tracking-tight text-ink">{t(title!)}</span>
