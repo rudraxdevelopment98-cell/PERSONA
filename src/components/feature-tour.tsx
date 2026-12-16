@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/client";
 import { cx } from "./ui";
 
-const KEY = "persona_tour_v1";
+export const TOUR_KEY = "persona_tour_v1";
 
 type Step = { sel: string; title: string; body: string };
 
@@ -33,7 +33,7 @@ export function FeatureTour({ enabled }: { enabled: boolean }) {
     if (!enabled) return;
     let seen = false;
     try {
-      seen = localStorage.getItem(KEY) === "1";
+      seen = localStorage.getItem(TOUR_KEY) === "1";
     } catch {
       seen = false;
     }
@@ -64,7 +64,7 @@ export function FeatureTour({ enabled }: { enabled: boolean }) {
 
   const finish = useCallback(() => {
     try {
-      localStorage.setItem(KEY, "1");
+      localStorage.setItem(TOUR_KEY, "1");
     } catch {
       /* ignore */
     }

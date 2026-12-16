@@ -303,12 +303,19 @@ export function AppNav({
         </div>
       </aside>
 
-      {/* Mobile top bar — flat Instagram-style header (wordmark left, actions right) */}
+      {/* Mobile top bar — translucent glass that blurs + fades content underneath (no hard cut) */}
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg lg:hidden"
+        className="sticky top-0 z-30 lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <div className="flex h-12 items-center justify-between gap-2 px-4">
+        {/* Backdrop blur that fades out toward the bottom so content melts in instead of a hard edge */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 backdrop-blur-xl backdrop-saturate-150 [mask-image:linear-gradient(to_bottom,#000,#000_55%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000,#000_55%,transparent)]"
+        />
+        {/* Colour wash on top of the blur, also fading to transparent */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -bottom-6 bg-gradient-to-b from-bg via-bg/80 to-transparent" />
+        <div className="relative flex h-12 items-center justify-between gap-2 px-4">
           {showTitle ? (
             <span className="min-w-0 truncate text-[17px] font-extrabold tracking-tight text-ink">{t(title!)}</span>
           ) : (

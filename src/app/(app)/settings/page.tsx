@@ -4,6 +4,7 @@ import {
   KeyRound, LifeBuoy, type LucideIcon, Palette, ShieldCheck, Sparkles, UserRound,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui";
+import { ReplayTourRow } from "./replay-tour";
 import { getConnectionSummary, PROVIDER_LABELS } from "@/lib/server/ai-connection";
 import { recoveryStatus } from "@/lib/server/recovery";
 import { getDiscovery } from "@/lib/server/discover";
@@ -82,6 +83,7 @@ export default async function SettingsPage() {
                   <ChevronRight className="size-4 shrink-0 text-muted" />
                 </Link>
               ))}
+              {g.title === "App" && <ReplayTourRow />}
             </div>
           </div>
         ))}
