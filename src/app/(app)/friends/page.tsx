@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, ChevronRight, Flag, Lock, Pencil, Plus, UserPlus, Users } from "lucide-react";
+import { Bell, ChevronRight, Crown, Flag, Lock, MessageCircle, Pencil, Plus, UserCheck, UserPlus, Users } from "lucide-react";
 import { InviteBox } from "@/components/social";
 import { FaceAvatar, MomentRings, NudgeButton, QuickCheer, WatchMoments } from "@/components/moments";
 import { Alert, ButtonLink, Card, EmptyState, cx } from "@/components/ui";
@@ -8,13 +8,17 @@ import { coverAccent, streakMark } from "@/lib/domain/moments";
 import { RACE_KINDS } from "@/lib/domain/social";
 import { duoStreaks, doneToday, getProfileCard, momentFeed } from "@/lib/server/moments";
 import { getSharing, listFriends, loadSnapshots, myCircles, myRaces, nameOf, pendingIncoming, unreadCount } from "@/lib/server/social";
+import { unreadDmCount } from "@/lib/server/messaging";
+import { pendingFollowerCount } from "@/lib/server/stories";
+import { profileStats } from "@/lib/server/profilehub";
+import { hiddenFeatures } from "@/lib/server/features";
 import { suggestions } from "@/lib/server/discover";
 import { PersonRow, UserSearch } from "@/components/discover";
 import { Reveal } from "@/components/motion";
 import { PendingRequests } from "./requests";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Friends" };
+export const metadata = { title: "Community" };
 export const dynamic = "force-dynamic";
 
 const TABS = [
@@ -28,7 +32,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const { user } = await requireUser();
   const sp = await searchParams;
   const tab = TABS.find((it) => it.id === sp.tab)?.id ?? "friends";
-  const [friends, circles, races, sharing, unread, feed, card, name, mine, requests, suggested] = await Promise.all([
+  const [friends, circles, races, sharing, unread, feed, card, name, mine, requests, suggested, dmUnread, pendingFollowers, pstats, hidden] = await Promise.all([
     listFriends(user.id),
     myCircles(user.id),
     myRaces(user.id),
@@ -40,6 +44,10 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     loadSnapshots([user.id]),
     pendingIncoming(user.id),
     suggestions(user.id),
+    unreadDmCount(user.id).catch(() => 0),
+    pendingFollowerCount(user.id).catch(() => 0),
+    profileStats(user.id),
+    hiddenFeatures(),
   ]);
   const ids = friends.map((f) => f.id);
   const [duos, today] = await Promise.all([duoStreaks(user.id, ids), doneToday(ids)]);
@@ -51,14 +59,24 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   // Longest friend streak first.
   const sorted = [...friends].sort((a, b) => (duos.get(b.id)?.streak ?? 0) - (duos.get(a.id)?.streak ?? 0));
 
+  // Quick-access to the rest of the social surface, with real counts from existing functions.
+  // Feature-gated so we never link to a disabled area. "badge" chips hide a 0; "count" chips
+  // always show the number because the number is the point (followers / following / members).
+  type Shortcut = { href: string; label: string; icon: typeof Bell; count: number; always: boolean };
+  const shortcuts = [
+    hidden.has("messaging") ? null : { href: "/messages", label: "Messages", icon: MessageCircle, count: dmUnread, always: false },
+    { href: "/inbox", label: "Inbox", icon: Bell, count: unread, always: false },
+    hidden.has("discover") ? null : { href: "/follow-requests", label: "Requests", icon: UserPlus, count: pendingFollowers, always: false },
+    { href: "/me/followers", label: "Followers", icon: Users, count: pstats.followers, always: true },
+    { href: "/me/following", label: "Following", icon: UserCheck, count: pstats.following, always: true },
+    hidden.has("memberships") ? null : { href: "/me/members", label: "Members", icon: Crown, count: pstats.members, always: true },
+  ].filter(Boolean) as Shortcut[];
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold tracking-tight">{t("Friends")}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{t("Community")}</h1>
         <div className="flex items-center gap-1">
-          <IconLink href="/inbox" label={t("Inbox")} badge={unread}>
-            <Bell className="size-5" />
-          </IconLink>
           <IconLink href="/friends/sharing" label={t("Privacy")}>
             <Lock className="size-5" />
           </IconLink>
@@ -99,7 +117,63 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
+      {/* Active races, promoted above the tabs so they're visible without digging. Reuses the
+          same liveRaces data as the Races tab — no duplicate query or race logic. Hidden on the
+          Races tab itself (where the full list already shows). */}
+      {tab !== "races" &&
+        (liveRaces.length > 0 ? (
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-muted">
+                <Flag className="size-4" /> {t("Active races")}
+              </h2>
+              <Link href="/friends?tab=races" className="text-xs font-semibold text-primary">{t("See all")}</Link>
+            </div>
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              {liveRaces.map((r) => {
+                const daysLeft = Math.max(0, Math.ceil((Date.parse(r.ends_at) - Date.now()) / 86_400_000));
+                return (
+                  <Link key={r.id} href={`/races/${r.id}`} className="flex w-60 shrink-0 items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 transition hover:-translate-y-0.5 hover:shadow-raised">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sun-soft text-2xl">🏁</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold">{t(r.title)}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {daysLeft}{" "}{t("day")}{daysLeft === 1 ? "" : "s"}{" "}{t("left")}{r.joined ? "" : ` · ${t("Tap to join")}`}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          tab === "friends" && (
+            <Link href="/friends?tab=races" className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-3.5 text-sm text-muted transition hover:border-primary/50">
+              <Flag className="size-5 shrink-0 text-primary" /> {t("No active races — start a friendly one from a friend's profile or a circle.")}
+            </Link>
+          )
+        ))}
+
       <MomentRings feed={feed} me={{ name, emoji: card.avatar_emoji, cover: card.cover }} />
+
+      {/* Quick access to the rest of your social world — horizontally scrollable on mobile. */}
+      <nav aria-label={t("Quick access")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        {shortcuts.map((s) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-bg"
+          >
+            <s.icon className="size-4 text-muted" />
+            {t(s.label)}
+            {(s.always || s.count > 0) && (
+              <span className={cx("min-w-5 rounded-full px-1.5 text-center text-xs font-bold tabular-nums", s.always ? "bg-bg text-muted" : "bg-primary-soft text-primary")}>
+                {s.count > 99 ? "99+" : s.count}
+              </span>
+            )}
+          </Link>
+        ))}
+      </nav>
 
       {/* Tabs */}
       <nav className="flex rounded-2xl bg-bg p-1 text-sm font-semibold" aria-label={t("Friends sections")}>
