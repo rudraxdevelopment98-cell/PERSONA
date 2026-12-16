@@ -199,6 +199,7 @@ const RUBRIC_LABELS: Record<string, string> = {
 function StoryReader({ sessionId, story, initialProgress, completed, onComplete, episode, aiVoice }: { sessionId: string; story: Story; initialProgress: number; completed: boolean; onComplete: () => void; episode: EpisodeInfo | null; aiVoice: AIVoice | null }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(completed ? 100 : initialProgress);
   const sent = useRef(initialProgress);
   const [busy, setBusy] = useState(false);
@@ -213,14 +214,16 @@ function StoryReader({ sessionId, story, initialProgress, completed, onComplete,
     [sessionId],
   );
 
+  const [atEnd, setAtEnd] = useState(false);
   useEffect(() => {
     if (completed) return;
+    const el = boxRef.current;
+    if (!el) return;
     const onScroll = () => {
-      const el = ref.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const seen = (window.innerHeight - rect.top) / rect.height;
+      const max = el.scrollHeight - el.clientHeight;
+      const seen = max <= 1 ? 1 : (el.scrollTop + el.clientHeight) / el.scrollHeight;
       const p = Math.round(Math.max(0, Math.min(1, seen)) * 100);
+      setAtEnd(max <= 1 || el.scrollTop >= max - 24);
       setProgress((prev) => {
         const next = Math.max(prev, p);
         if (next !== prev) report(next);
@@ -228,8 +231,13 @@ function StoryReader({ sessionId, story, initialProgress, completed, onComplete,
       });
     };
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
   }, [completed, report]);
 
   async function markRead() {
@@ -264,13 +272,13 @@ function StoryReader({ sessionId, story, initialProgress, completed, onComplete,
   };
   return (
     <Card>
-      <div className="sticky top-14 z-10 flex items-center gap-3 rounded-t-lg border-b border-line bg-surface/95 px-5 py-3 backdrop-blur lg:top-0">
+      <div className="flex items-center gap-3 rounded-t-lg border-b border-line bg-surface/95 px-5 py-3">
         <BookOpen className="size-4 shrink-0 text-muted" strokeWidth={1.75} />
         <ProgressBar value={progress} />
         <span className="shrink-0 text-xs tabular-nums text-muted">{progress}%</span>
         <ListenButton paragraphs={[story.title, ...paragraphs]} onParagraph={(i) => onParagraph(i === null || i === 0 ? null : i - 1)} onEnd={onListenEnd} ai={aiVoice} sessionId={sessionId} />
       </div>
-      <article className="px-5 py-8 sm:px-10">
+      <div className="px-5 pt-6 sm:px-10">
         {episode && (
           <div className="mb-3">
             <EpisodeTag info={episode} />
@@ -278,23 +286,30 @@ function StoryReader({ sessionId, story, initialProgress, completed, onComplete,
         )}
         <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("Story · {0} words · about {1} min", story.word_count.toLocaleString(), minutes)}</p>
         <h3 className="mt-2 font-serif text-2xl font-semibold leading-snug">{t(story.title)}</h3>
-        <div ref={ref} className="story-body mt-6 max-w-[65ch] font-serif text-[17px] leading-[1.75] text-ink">
-          {paragraphs.map((p, i) => (
-            <p key={i} id={`story-p-${i}`} className={cx("-mx-2 rounded-lg px-2 transition-colors duration-300", speaking === i && "bg-primary-soft")}>
-              {t(p)}
-            </p>
-          ))}
+      </div>
+      <div className="relative">
+        <div ref={boxRef} className="story-scroll max-h-[min(58vh,32rem)] overflow-y-auto overscroll-contain px-5 pb-10 pt-5 sm:px-10">
+          <article>
+            <div ref={ref} className="story-body max-w-[65ch] font-serif text-[17px] leading-[1.75] text-ink">
+              {paragraphs.map((p, i) => (
+                <p key={i} id={`story-p-${i}`} className={cx("-mx-2 rounded-lg px-2 transition-colors duration-300", speaking === i && "bg-primary-soft")}>
+                  {t(p)}
+                </p>
+              ))}
+            </div>
+            {awaitingChoice && <StoryChoice sessionId={sessionId} choice={story.choice!} />}
+            {story.chosen && story.choice && (
+              <div className="mt-6 max-w-[65ch] rounded-2xl border border-line bg-bg p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">{t("Tumhari choice ·")}{" "}{t(story.choice.options.find((o) => o.id === story.chosen)?.vibe ?? "") || ""}
+                </p>
+                <p className="mt-1 font-semibold">{story.choice.options.find((o) => o.id === story.chosen)?.text}</p>
+                {story.choice_feedback && <p className="mt-2 text-sm leading-relaxed text-muted">{t(story.choice_feedback)}</p>}
+              </div>
+            )}
+          </article>
         </div>
-        {awaitingChoice && <StoryChoice sessionId={sessionId} choice={story.choice!} />}
-        {story.chosen && story.choice && (
-          <div className="mt-6 max-w-[65ch] rounded-2xl border border-line bg-bg p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">{t("Tumhari choice ·")}{" "}{t(story.choice.options.find((o) => o.id === story.chosen)?.vibe ?? "") || ""}
-            </p>
-            <p className="mt-1 font-semibold">{story.choice.options.find((o) => o.id === story.chosen)?.text}</p>
-            {story.choice_feedback && <p className="mt-2 text-sm leading-relaxed text-muted">{t(story.choice_feedback)}</p>}
-          </div>
-        )}
-      </article>
+        <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface to-transparent transition-opacity duration-300", atEnd && "opacity-0")} />
+      </div>
       {completed ? (
         <div className="border-t border-line px-5 py-5 sm:px-10">
           <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("Psychological insights")}</p>

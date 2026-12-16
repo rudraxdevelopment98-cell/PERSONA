@@ -206,6 +206,9 @@ export function AppNav({
   const title = pageTitle(path);
   // Show the compact name only once the big in-page title has scrolled away.
   const showTitle = Boolean(title) && path !== homeHref && scrolled;
+  // Inside a chat thread (/messages/<id>) hide the bottom dock so the composer has room,
+  // Instagram-style; it returns as soon as you navigate back out.
+  const isChatThread = /^\/messages\/[^/]+$/.test(path);
   const extra = [
     ...(messaging ? [{ href: "/messages", label: "Messages", icon: MessageCircle }] : []),
     ...(pro || storeApp ? [] : [{ href: "/pricing", label: "Go Pro", icon: Gem }]),
@@ -335,7 +338,8 @@ export function AppNav({
         </div>
       </header>
 
-      {/* Mobile tab bar — floating Apple-style liquid-glass dock */}
+      {/* Mobile tab bar — floating Apple-style liquid-glass dock (hidden inside a chat thread) */}
+      {!isChatThread && (
       <nav
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 lg:hidden"
         style={{ paddingBottom: "max(0.85rem, calc(env(safe-area-inset-bottom) + 0.25rem))" }}
@@ -376,6 +380,7 @@ export function AppNav({
             })}
         </div>
       </nav>
+      )}
 
       {/* First-run guided tour over the dock (home feed only). */}
       <FeatureTour enabled={stories && path === homeHref} />

@@ -82,9 +82,9 @@ export function MessageThread({ thread }: { thread: ThreadView }) {
   const roundBtn = "flex size-9 items-center justify-center rounded-full text-ink transition hover:bg-bg active:scale-95";
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-xl flex-col">
+    <div className="mx-auto -mt-4 -mb-28 flex h-[calc(100dvh-3rem-env(safe-area-inset-top))] max-w-xl flex-col pb-[env(safe-area-inset-bottom)] lg:mb-0 lg:mt-0 lg:h-auto lg:pb-0">
       {/* Header — back, avatar, name/@username, call + video */}
-      <div className="flex items-center gap-2 border-b border-line pb-3">
+      <div className="flex items-center gap-2 border-b border-line pb-3 pt-4">
         <Link href="/messages" aria-label={t("Back")} className="-ml-1.5 flex size-9 items-center justify-center rounded-full text-ink transition hover:bg-bg active:scale-95"><ArrowLeft className="size-5" /></Link>
         <Link href={profileHref} className="flex min-w-0 flex-1 items-center gap-2.5">
           {avatar()}
