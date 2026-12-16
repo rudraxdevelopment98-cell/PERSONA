@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, Dumbbell, Flame, Gem, Home, LogOut, MessageCircle, Play, Plus, Search, ShieldCheck, TrendingUp } from "lucide-react";
+import { Bell, BookOpen, Flame, Gem, Home, LogOut, MessageCircle, Plus, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { Logo } from "./logo";
 import { FeatureTour } from "./feature-tour";
 import { LanguageMenu } from "./language-menu";
@@ -13,25 +13,36 @@ import { useT } from "@/lib/i18n/client";
 
 export type NavStats = { level: number; levelName: string; progress: number; toNext: number; xp: number; streak: number };
 
-type Tab = { href: string; label: string; icon: typeof Home | null; match: string[]; hero?: boolean };
+type Tab = {
+  href: string;
+  label: string;
+  icon: typeof Home | null;
+  match: string[];
+  /** Stable key for the first-run tour spotlight anchor. */
+  tour: string;
+  /** When set, this pillar is only shown while that feature is enabled. */
+  feature?: "stories";
+};
 
-/** Legacy self-development layout (used when the Stories feature is off). */
-const LEGACY_TABS: Tab[] = [
-  { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/welcome"] },
-  { href: "/progress", label: "Progress", icon: TrendingUp, match: ["/progress", "/goals"] },
-  { href: "/today", label: "Today", icon: Play, match: ["/today"], hero: true },
-  { href: "/practice", label: "Practice", icon: Dumbbell, match: ["/practice", "/decision-lab", "/communication-lab", "/coach", "/calm"] },
-  { href: "/me", label: "You", icon: null, match: ["/me", "/achievements", "/journal", "/programme", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories"] },
-];
-
-/** Instagram-style layout (used when the Stories feature is on): Stories feed is home,
- *  a + button in the centre writes a story, and the self-development screens live in You. */
-const IG_TABS: Tab[] = [
-  { href: "/stories", label: "Home", icon: Home, match: ["/stories"] },
-  { href: "/stories/explore", label: "Search", icon: Search, match: ["/stories/explore"] },
-  { href: "/stories/new", label: "Create", icon: Plus, match: ["/stories/new"], hero: true },
-  { href: "/dashboard", label: "Play", icon: Play, match: ["/dashboard", "/play", "/today", "/practice", "/decision-lab", "/communication-lab", "/coach", "/calm", "/journal", "/programme", "/progress", "/goals", "/achievements"] },
-  { href: "/me", label: "Profile", icon: null, match: ["/me", "/welcome", "/assessment", "/settings", "/friends", "/circles", "/races", "/u", "/stories/earnings", "/stories/wallet"] },
+/** Canonical five-pillar navigation. This is the product's permanent information
+ *  architecture and does NOT change based on feature flags — a disabled feature
+ *  only removes its own pillar (Stories), it never swaps the whole layout.
+ *
+ *  Each pillar currently lands on an existing route; dedicated hub landing pages
+ *  for Home / Growth / Community are a later batch. Home (/dashboard) already
+ *  links to every Growth tool, so no sub-page loses its entry point here. */
+const PILLARS: Tab[] = [
+  { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/welcome"], tour: "home" },
+  {
+    href: "/today",
+    label: "Growth",
+    icon: TrendingUp,
+    match: ["/today", "/practice", "/progress", "/goals", "/coach", "/calm", "/decision-lab", "/communication-lab", "/journal", "/programme", "/achievements"],
+    tour: "growth",
+  },
+  { href: "/stories", label: "Stories", icon: BookOpen, match: ["/stories"], tour: "stories", feature: "stories" },
+  { href: "/friends", label: "Community", icon: Users, match: ["/friends", "/circles", "/races", "/u"], tour: "community" },
+  { href: "/me", label: "My Persona", icon: null, match: ["/me", "/assessment", "/settings"], tour: "persona" },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
@@ -47,7 +58,7 @@ const TITLE_MAP: [string, string][] = [
   ["/play", "Play"],
   ["/today", "Today"],
   ["/me", "Profile"],
-  ["/dashboard", "Play"],
+  ["/dashboard", "Home"],
   ["/progress", "Progress"],
   ["/goals", "Goals"],
   ["/practice", "Practice"],
@@ -59,7 +70,7 @@ const TITLE_MAP: [string, string][] = [
   ["/achievements", "Achievements"],
   ["/programme", "90-day plan"],
   ["/assessment", "Assessment"],
-  ["/friends", "Friends"],
+  ["/friends", "Community"],
   ["/circles", "Circles"],
   ["/races", "Races"],
   ["/inbox", "Inbox"],
@@ -121,8 +132,8 @@ function Sheen({ radius }: { radius: string }) {
   );
 }
 
-/** Resolve the single active tab href for a path, most-specific first (handles the
- *  overlap between /stories, /stories/explore, /stories/new and /stories/earnings). */
+/** Resolve the single active pillar href for a path, most-specific first (handles the
+ *  overlap between e.g. /stories and /stories/new). */
 function resolveActive(tabs: Tab[], path: string): string | null {
   const ranked = [...tabs].sort((a, b) => Math.max(...b.match.map((m) => m.length)) - Math.max(...a.match.map((m) => m.length)));
   for (const t of ranked) if (t.match.some((m) => isActive(path, m))) return t.href;
@@ -191,7 +202,7 @@ export function AppNav({
   pro?: boolean;
   /** Inside the Play Store app web checkout is not allowed, so "Go Pro" is hidden. */
   storeApp?: boolean;
-  /** When the Stories feature is on, show the Instagram-style layout. */
+  /** Whether the Stories feature is enabled (shows the Stories pillar + Create action). */
   stories?: boolean;
   /** When Direct messages are on, show the DM entry points. */
   messaging?: boolean;
@@ -200,9 +211,11 @@ export function AppNav({
   const t = useT();
   const path = usePathname();
   const { scrolled } = useHeaderState();
-  const TABS = stories ? IG_TABS : LEGACY_TABS;
-  const homeHref = TABS[0].href;
-  const activeHref = resolveActive(TABS, path);
+  // Canonical five pillars, with the Stories pillar dropped while the feature is off
+  // (its routes 404 via gateFeature anyway). The layout itself never reverts to legacy.
+  const tabs = PILLARS.filter((p) => !p.feature || stories);
+  const homeHref = tabs[0].href;
+  const activeHref = resolveActive(tabs, path);
   const title = pageTitle(path);
   // Show the compact name only once the big in-page title has scrolled away.
   const showTitle = Boolean(title) && path !== homeHref && scrolled;
@@ -223,7 +236,7 @@ export function AppNav({
           <Logo />
         </Link>
         <nav className="flex-1 space-y-1" aria-label={t("Main")}>
-          {TABS.map((it) => {
+          {tabs.map((it) => {
             const active = activeHref === it.href;
             return (
               <Link
@@ -236,8 +249,8 @@ export function AppNav({
                 )}
               >
                 {it.icon ? (
-                  <span className={cx("flex size-7 items-center justify-center rounded-full", "hero" in it && it.hero && "bg-brand text-white")}>
-                    <it.icon className={cx("size-[19px] transition-transform group-hover:scale-110", "hero" in it && it.hero && "size-3.5 fill-current")} strokeWidth={active ? 2.4 : 1.8} />
+                  <span className="flex size-7 items-center justify-center rounded-full">
+                    <it.icon className="size-[19px] transition-transform group-hover:scale-110" strokeWidth={active ? 2.4 : 1.8} />
                   </span>
                 ) : (
                   <Avatar name={name} active={active} />
@@ -246,6 +259,19 @@ export function AppNav({
               </Link>
             );
           })}
+          {/* Create a story — kept easily accessible while Stories is enabled. */}
+          {stories && (
+            <Link
+              href="/stories/new"
+              aria-current={isActive(path, "/stories/new") ? "page" : undefined}
+              className="group flex items-center gap-3.5 rounded-2xl px-3 py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-bg"
+            >
+              <span className="bg-brand flex size-7 items-center justify-center rounded-full text-white">
+                <Plus className="size-4 transition-transform group-hover:scale-110" strokeWidth={2.6} />
+              </span>
+              {t("Create")}
+            </Link>
+          )}
           <Link
             href="/inbox"
             aria-current={isActive(path, "/inbox") ? "page" : undefined}
@@ -332,6 +358,17 @@ export function AppNav({
               <Flame className={`size-3.5 ${stats.streak > 0 ? "flame" : ""}`} /> {stats.streak}
             </Link>
             <LanguageMenu value={language} />
+            {stories && (
+              <Link
+                href="/stories/new"
+                aria-label={t("Write a story")}
+                title={t("Write a story")}
+                data-tour="nav-create"
+                className="relative rounded-full p-2 text-muted transition-colors hover:bg-primary-soft hover:text-ink"
+              >
+                <Plus className="size-5" strokeWidth={2.25} />
+              </Link>
+            )}
             {messaging && <DmLink unread={dmUnread} />}
             <BellLink unread={unread} />
           </div>
@@ -345,44 +382,43 @@ export function AppNav({
         style={{ paddingBottom: "max(0.85rem, calc(env(safe-area-inset-bottom) + 0.25rem))" }}
         aria-label={t("Main")}
       >
-        <div className="pointer-events-auto relative grid h-[3.5rem] w-full max-w-[21rem] transform-gpu grid-cols-5 items-center rounded-[1.75rem] border border-white/40 bg-surface/55 px-1.5 shadow-[inset_0_1.5px_1.5px_rgba(255,255,255,0.75),inset_0_-2px_6px_rgba(255,255,255,0.12),0_18px_48px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/[0.04] backdrop-blur-2xl backdrop-saturate-[1.8]">
+        <div
+          className={cx(
+            "pointer-events-auto relative grid h-[3.5rem] w-full max-w-[21rem] transform-gpu items-center rounded-[1.75rem] border border-white/40 bg-surface/55 px-1.5 shadow-[inset_0_1.5px_1.5px_rgba(255,255,255,0.75),inset_0_-2px_6px_rgba(255,255,255,0.12),0_18px_48px_-14px_rgba(15,23,42,0.55)] ring-1 ring-black/[0.04] backdrop-blur-2xl backdrop-saturate-[1.8]",
+            tabs.length === 5 ? "grid-cols-5" : "grid-cols-4",
+          )}
+        >
           {/* specular rim light across the top of the glass */}
           <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px rounded-full bg-gradient-to-r from-transparent via-white/80 to-transparent" />
           {/* soft inner tint so the glass reads in both themes without hiding content */}
           <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[1.75rem] bg-gradient-to-b from-white/12 to-transparent" />
           <Sheen radius="rounded-[1.75rem]" />
-          {TABS.map((it) => {
+          {tabs.map((it) => {
             const active = activeHref === it.href;
-            const hero = Boolean(it.hero);
-            const HeroIcon = it.icon ?? Play;
             return (
               <Link
                 key={it.href}
                 href={it.href}
                 aria-label={t(it.label)}
                 aria-current={active ? "page" : undefined}
-                data-tour={`nav-${it.label.toLowerCase()}`}
+                data-tour={`nav-${it.tour}`}
                 className="relative flex h-full items-center justify-center"
               >
-                  {hero ? (
-                    <span className={cx("bg-brand flex size-11 items-center justify-center rounded-[1.1rem] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_8px_20px_-6px_rgba(15,23,42,0.5)] transition-transform active:scale-90", active && "ring-2 ring-primary/30 ring-offset-2 ring-offset-surface")}>
-                      <HeroIcon className={cx("size-[18px]", it.href === "/today" ? "ml-0.5 fill-current" : "")} strokeWidth={2.5} />
-                    </span>
-                  ) : it.icon ? (
-                    <span className={cx("flex size-10 items-center justify-center rounded-xl transition-all active:scale-90", active && "bg-primary-soft")}>
-                      <it.icon className={cx("size-[22px] transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
-                    </span>
-                  ) : (
-                    <Avatar name={name} active={active} />
-                  )}
-                </Link>
-              );
-            })}
+                {it.icon ? (
+                  <span className={cx("flex size-10 items-center justify-center rounded-xl transition-all active:scale-90", active && "bg-primary-soft")}>
+                    <it.icon className={cx("size-[22px] transition-transform", active ? "text-ink" : "text-muted")} strokeWidth={active ? 2.5 : 1.75} />
+                  </span>
+                ) : (
+                  <Avatar name={name} active={active} />
+                )}
+              </Link>
+            );
+          })}
         </div>
       </nav>
       )}
 
-      {/* First-run guided tour over the dock (home feed only). */}
+      {/* First-run guided tour over the dock (home only, while Stories is on so all five show). */}
       <FeatureTour enabled={stories && path === homeHref} />
     </>
   );

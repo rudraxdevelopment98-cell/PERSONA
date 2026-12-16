@@ -19,11 +19,11 @@ export function FeatureTour({ enabled }: { enabled: boolean }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
 
   const steps: Step[] = [
-    { sel: '[data-tour="nav-home"]', title: t("Your feed"), body: t("Stories from people you follow, plus fresh picks chosen for you.") },
-    { sel: '[data-tour="nav-search"]', title: t("Discover"), body: t("Find people and explore stories from across the community.") },
-    { sel: '[data-tour="nav-create"]', title: t("Share your story"), body: t("Tap + to write and publish — others can read, follow and support you.") },
-    { sel: '[data-tour="nav-play"]', title: t("Grow every day"), body: t("Daily practice, goals and your 90-day plan live here.") },
-    { sel: '[data-tour="nav-profile"]', title: t("Your space"), body: t("Your profile, followers, achievements and settings.") },
+    { sel: '[data-tour="nav-home"]', title: t("Your home"), body: t("Today's session, your streak and quick actions — all in one place.") },
+    { sel: '[data-tour="nav-growth"]', title: t("Grow every day"), body: t("Daily practice, labs, goals and your 90-day plan live here.") },
+    { sel: '[data-tour="nav-stories"]', title: t("Stories"), body: t("Read stories from the community, and tap + up top to share your own.") },
+    { sel: '[data-tour="nav-community"]', title: t("Community"), body: t("Friends, circles and races — connect, share and compete.") },
+    { sel: '[data-tour="nav-persona"]', title: t("Your space"), body: t("Your profile, assessment, achievements and settings.") },
   ];
 
   useEffect(() => setMounted(true), []);
