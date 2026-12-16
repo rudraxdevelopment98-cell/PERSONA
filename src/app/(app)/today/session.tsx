@@ -288,7 +288,7 @@ function StoryReader({ sessionId, story, initialProgress, completed, onComplete,
         <h3 className="mt-2 font-serif text-2xl font-semibold leading-snug">{t(story.title)}</h3>
       </div>
       <div className="relative">
-        <div ref={boxRef} className="story-scroll max-h-[min(58vh,32rem)] overflow-y-auto overscroll-contain px-5 pb-10 pt-5 sm:px-10">
+        <div ref={boxRef} className="story-scroll max-h-[min(52vh,30rem)] overflow-y-auto overscroll-contain px-5 pb-24 pt-5 sm:px-10">
           <article>
             <div ref={ref} className="story-body max-w-[65ch] font-serif text-[17px] leading-[1.75] text-ink">
               {paragraphs.map((p, i) => (
@@ -308,7 +308,7 @@ function StoryReader({ sessionId, story, initialProgress, completed, onComplete,
             )}
           </article>
         </div>
-        <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface to-transparent transition-opacity duration-300", atEnd && "opacity-0")} />
+        <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-surface via-surface/80 to-transparent transition-opacity duration-300", atEnd && "opacity-0")} />
       </div>
       {completed ? (
         <div className="border-t border-line px-5 py-5 sm:px-10">
