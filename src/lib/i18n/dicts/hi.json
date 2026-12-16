@@ -1949,5 +1949,20 @@
   "Feature tour": "फ़ीचर टूर",
   "Skip tour": "टूर छोड़ें",
   "Got it": "समझ गया",
-  "Replay app tour": "ऐप टूर फिर से देखें"
+  "Replay app tour": "ऐप टूर फिर से देखें",
+  "Primary": "प्राइमरी",
+  "General": "सामान्य",
+  "Requests": "अनुरोध",
+  "No message requests": "कोई संदेश अनुरोध नहीं",
+  "Requests from people you don’t follow show up here.": "जिन्हें आप फ़ॉलो नहीं करते उनके अनुरोध यहाँ दिखते हैं।",
+  "Requests from people you don't follow show up here.": "जिन्हें आप फ़ॉलो नहीं करते उनके अनुरोध यहाँ दिखते हैं।",
+  "Nothing in General": "सामान्य में कुछ नहीं",
+  "Messages you move to General show up here.": "जो संदेश आप सामान्य में ले जाते हैं वे यहाँ दिखते हैं।",
+  "Unread": "अपठित",
+  "This is coming soon.": "यह जल्द आ रहा है।",
+  "Audio call": "ऑडियो कॉल",
+  "Video call": "वीडियो कॉल",
+  "Camera": "कैमरा",
+  "Voice message": "वॉइस मैसेज",
+  "Photo": "फ़ोटो"
 }

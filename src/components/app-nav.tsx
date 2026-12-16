@@ -308,17 +308,13 @@ export function AppNav({
         className="sticky top-0 z-30 lg:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        {/* Soft frosted glass covering the whole bar (behind the title, up to the top) and
-            melting into the content below. Pure blur that fades out — no colour-wash gradient,
-            so content stays visible (blurred) instead of fading to white. */}
+        {/* Near-opaque glass filling the WHOLE bar incl. the status-bar safe area, so it reaches
+            the very top edge with no seam/line and no colour bleeding through underneath.
+            Uniform alpha (no gradient stops) → no banding; a whisper of blur + a faint soft
+            shadow give it depth without a hard border. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-px -bottom-16 backdrop-blur-2xl backdrop-saturate-[1.7] [mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)]"
-        />
-        {/* Whisper-thin uniform tint (single alpha, no gradient stops → no banding) just for text legibility. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-px -bottom-16 bg-bg/20 [mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_52%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 bg-bg/88 backdrop-blur-xl backdrop-saturate-150 shadow-[0_10px_24px_-22px_rgba(2,6,23,0.55)]"
         />
         <div className="relative flex h-12 items-center justify-between gap-2 px-4">
           {showTitle ? (
