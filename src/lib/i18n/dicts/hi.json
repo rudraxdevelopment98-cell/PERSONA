@@ -1902,5 +1902,11 @@
   "Suggested for you": "आपके लिए सुझाव",
   "followers": "फ़ॉलोअर्स",
   "following": "फ़ॉलोइंग",
-  "Public profiles show up here.": "सार्वजनिक प्रोफ़ाइल यहाँ दिखेंगी।"
+  "Public profiles show up here.": "सार्वजनिक प्रोफ़ाइल यहाँ दिखेंगी।",
+  "Search messages": "मैसेज खोजें",
+  "Clear": "साफ़ करें",
+  "No results": "कोई नतीजा नहीं",
+  "No chats or public profiles match. They may be private.": "कोई चैट या सार्वजनिक प्रोफ़ाइल मेल नहीं खाती। वे निजी हो सकती हैं।",
+  "Start a new chat": "नई चैट शुरू करें",
+  "Search a name above, or open someone's profile and tap Message to start a conversation.": "ऊपर नाम खोजें, या किसी की प्रोफ़ाइल खोलकर मैसेज पर टैप करके बातचीत शुरू करें।"
 }
