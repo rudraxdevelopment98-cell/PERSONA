@@ -1,6 +1,7 @@
 import "server-only";
 import { getPool } from "@/lib/db/pool";
 import { type AgeBand, type ContentRating, allowedRatingsFor, clampRating, profileAgeBand } from "@/lib/domain/identity";
+import { isBlocked } from "./social";
 
 /**
  * PERSONA Stories — creator library (Phase 1: publish, read, discover, engage).
@@ -291,6 +292,8 @@ export async function toggleFollow(followerId: string, authorId: string): Promis
   if (followerId === authorId) throw new StoryError("You can't follow yourself.");
   const existing = await q("delete from public.story_follows where follower_id = $1 and author_id = $2 returning 1", [followerId, authorId]);
   if (existing.length) return { following: false, requested: false };
+  // A block (either direction) prevents starting a new follow or follow request.
+  if (await isBlocked(followerId, authorId)) throw new StoryError("You can't follow this person.");
   const [author] = await q<{ profile_public: boolean }>("select profile_public from public.profiles where id = $1", [authorId]);
   const pending = !author?.profile_public;
   await q(
@@ -342,8 +345,10 @@ export async function listComments(viewerId: string | null, storyId: string): Pr
 export async function addComment(userId: string, storyId: string, body: string): Promise<void> {
   const text = clamp(body, 1000);
   if (!text) throw new StoryError("Write a comment first.");
-  const published = await q("select 1 from public.stories where id = $1 and status = 'published'", [storyId]);
-  if (!published.length) throw new StoryError("Story not found.");
+  const [story] = await q<{ author_id: string }>("select author_id from public.stories where id = $1 and status = 'published'", [storyId]);
+  if (!story) throw new StoryError("Story not found.");
+  // A block (either direction) prevents commenting on that author's story.
+  if (await isBlocked(userId, story.author_id)) throw new StoryError("You can't comment on this story.");
   await q("insert into public.story_comments (story_id, user_id, body) values ($1,$2,$3)", [storyId, userId, text]);
 }
 

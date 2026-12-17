@@ -1,12 +1,13 @@
 import "server-only";
 import { getPool } from "@/lib/db/pool";
+import { isBlocked } from "./social";
 
 /**
  * Instagram-style direct messages. Every function runs on the owner pool and
  * enforces access itself (only the two participants ever see a thread). A thread
  * is a "request" to the recipient until they accept or reply, unless the
  * recipient already follows the initiator (or they are friends) — then it is
- * accepted immediately.
+ * accepted immediately. A block (either direction) stops new messages entirely.
  */
 const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await getPool().query(sql, params)).rows as T[];
 
@@ -65,6 +66,7 @@ export async function sendMessage(fromId: string, toId: string, body: string): P
   if (toId === fromId) throw new MessageError("You can't message yourself.");
   const them = await otherProfile(toId);
   if (!them) throw new MessageError("Person not found.");
+  if (await isBlocked(fromId, toId)) throw new MessageError("You can't message this person.");
   const [lo, hi] = pair(fromId, toId);
 
   let [thread] = await q<{ id: string; initiator: string; accepted: boolean }>(
