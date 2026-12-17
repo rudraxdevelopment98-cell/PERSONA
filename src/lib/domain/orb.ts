@@ -137,3 +137,99 @@ export function isImmersivePath(path: string): boolean {
   if (m && !STORIES_NON_READER.has(m[1])) return true;
   return false;
 }
+
+// ---------------------------------------------------------------------------
+// Stage 4 — radial selector geometry (pure, DOM-free).
+//
+// The orb sits in the bottom-right corner, so a full 360° wheel would be clipped
+// by the viewport. Instead the sectors fan into the open space (up and to the
+// left) across a bounded arc centred on `centerDir`. All angles use the
+// convention: 0° = up, increasing clockwise (90° = right, 180° = down,
+// 270° = left), which matches screen coordinates where +y points down.
+// ---------------------------------------------------------------------------
+
+export type RadialOptions = {
+  /** Direction (deg, 0=up/clockwise) the fan is centred on. Default up-left. */
+  centerDir?: number;
+  /** Degrees per sector used to size the fan, clamped to [minSweep, maxSweep]. */
+  perSector?: number;
+  minSweep?: number;
+  maxSweep?: number;
+  /** Radius (px) from the orb centre at which a sector cancels being "centre". */
+  deadZone?: number;
+};
+
+const RADIAL_DEFAULTS = {
+  centerDir: 315, // up-left, into the open space from a bottom-right orb
+  perSector: 20,
+  // The orb is corner-anchored on every viewport (~24px from the right/bottom),
+  // so the fan must stay inside the up-left quadrant (angles 270°–360°): any
+  // sector angle below 270° reaches down toward the dock and any above 360°
+  // reaches off the right edge. Capping the sweep at ~76° keeps every sector in
+  // that safe wedge regardless of destination count, on desktop and mobile.
+  minSweep: 50,
+  maxSweep: 76,
+  deadZone: 34,
+} as const;
+
+/** The angular span (degrees) the fan occupies for `count` destinations. */
+function radialSweep(count: number, opts: RadialOptions = {}): number {
+  if (count <= 1) return 0;
+  const perSector = opts.perSector ?? RADIAL_DEFAULTS.perSector;
+  const minSweep = opts.minSweep ?? RADIAL_DEFAULTS.minSweep;
+  const maxSweep = opts.maxSweep ?? RADIAL_DEFAULTS.maxSweep;
+  return Math.min(maxSweep, Math.max(minSweep, count * perSector));
+}
+
+export type RadialSector = {
+  index: number;
+  /** Centre angle of this sector (deg, 0=up/clockwise). */
+  angle: number;
+  /** Unit offset from the orb centre for placement: x right-positive, y down-positive. */
+  x: number;
+  y: number;
+};
+
+/**
+ * Lay out `count` sectors across the fan. Returns each sector's centre angle and
+ * a unit offset (multiply by a pixel radius to position icons). A single
+ * destination is placed at `centerDir`; zero destinations yields an empty layout.
+ */
+export function radialLayout(count: number, opts: RadialOptions = {}): { sectors: RadialSector[]; startAngle: number; sweep: number; band: number } {
+  const centerDir = opts.centerDir ?? RADIAL_DEFAULTS.centerDir;
+  if (count <= 0) return { sectors: [], startAngle: centerDir, sweep: 0, band: 0 };
+  const sweep = radialSweep(count, opts);
+  const startAngle = centerDir - sweep / 2;
+  const band = count === 1 ? 0 : sweep / count;
+  const sectors: RadialSector[] = Array.from({ length: count }, (_, i) => {
+    const angle = count === 1 ? centerDir : startAngle + band * (i + 0.5);
+    const rad = (angle * Math.PI) / 180;
+    return { index: i, angle, x: Math.sin(rad), y: -Math.cos(rad) };
+  });
+  return { sectors, startAngle, sweep, band };
+}
+
+/** Pointer angle (deg, 0=up/clockwise) for an offset from the orb centre. */
+export function pointerAngle(dx: number, dy: number): number {
+  const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  return deg < 0 ? deg + 360 : deg;
+}
+
+/**
+ * The selected sector index for a pointer offset `(dx, dy)` from the orb centre,
+ * or `null` to cancel. Cancels when: the destination list is empty, the pointer
+ * is inside the centre dead zone, the coordinates are not finite, or the pointer
+ * falls outside the fan. With a single destination, any point outside the dead
+ * zone selects it (the whole circle is live).
+ */
+export function radialSelection(dx: number, dy: number, count: number, opts: RadialOptions = {}): number | null {
+  if (count <= 0 || !Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+  const deadZone = opts.deadZone ?? RADIAL_DEFAULTS.deadZone;
+  if (Math.hypot(dx, dy) < deadZone) return null;
+  if (count === 1) return 0;
+  const { startAngle, sweep, band } = radialLayout(count, opts);
+  const angle = pointerAngle(dx, dy);
+  const rel = (((angle - startAngle) % 360) + 360) % 360;
+  if (rel > sweep) return null; // outside the fan → cancel
+  return Math.min(count - 1, Math.floor(rel / band));
+}

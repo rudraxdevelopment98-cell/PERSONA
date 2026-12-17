@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { ORB_DESTINATIONS, orbDestinations, orbPillar, isImmersivePath, type OrbDestination } from "./orb";
+import { ORB_DESTINATIONS, orbDestinations, orbPillar, isImmersivePath, pointerAngle, radialLayout, radialSelection, type OrbDestination } from "./orb";
 import { pillarForPath, isActivePath, type Pillar } from "./navigation";
 import type { FeatureId } from "./features";
+
+// Build a pointer offset (dx, dy) at distance `r` along an angle measured in the
+// orb's convention: 0° = up, increasing clockwise. Mirrors the sector layout math.
+function offsetAt(angleDeg: number, r = 100): [number, number] {
+  const rad = (angleDeg * Math.PI) / 180;
+  return [Math.sin(rad) * r, -Math.cos(rad) * r];
+}
 
 // Real routes that exist under src/app/(app) (page.tsx present). Kept in sync by
 // hand; the point is to fail loudly if a destination ever points at a route that
@@ -173,5 +180,116 @@ describe("integration with shared navigation", () => {
     expect(isActivePath("/stories/explore", "/stories/explore")).toBe(true);
     expect(isActivePath("/me/followers", "/me")).toBe(true); // /me matches a child
     expect(isActivePath("/progress", "/goals")).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stage 4 — radial geometry. (Pointer/hold *interaction* can't be unit-tested in
+// this repo: vitest here has no DOM/jsdom and the policy forbids adding one, so
+// the state machine is verified live via Playwright. The pure geometry below is
+// where the correctness risk lives, so it is tested exhaustively.)
+// ---------------------------------------------------------------------------
+
+describe("pointerAngle", () => {
+  it("maps cardinal directions in the 0=up, clockwise convention", () => {
+    expect(pointerAngle(0, -1)).toBeCloseTo(0); // up
+    expect(pointerAngle(1, 0)).toBeCloseTo(90); // right
+    expect(pointerAngle(0, 1)).toBeCloseTo(180); // down
+    expect(pointerAngle(-1, 0)).toBeCloseTo(270); // left
+  });
+  it("always returns a value in [0, 360)", () => {
+    for (let a = 0; a < 360; a += 7) {
+      const [dx, dy] = offsetAt(a);
+      const r = pointerAngle(dx, dy);
+      expect(r).toBeGreaterThanOrEqual(0);
+      expect(r).toBeLessThan(360);
+    }
+  });
+});
+
+describe("radialLayout", () => {
+  it("returns no sectors for an empty destination list", () => {
+    expect(radialLayout(0).sectors).toEqual([]);
+  });
+  it("places a single destination at the centre direction", () => {
+    const { sectors, sweep } = radialLayout(1);
+    expect(sectors).toHaveLength(1);
+    expect(sweep).toBe(0);
+    expect(sectors[0].angle).toBe(315);
+  });
+  it("produces one unit-length offset per destination", () => {
+    for (const count of [2, 3, 4, 5, 6]) {
+      const { sectors } = radialLayout(count);
+      expect(sectors).toHaveLength(count);
+      for (const s of sectors) expect(Math.hypot(s.x, s.y)).toBeCloseTo(1);
+    }
+  });
+  it("keeps every sector inside the fan span", () => {
+    const { sectors, startAngle, sweep } = radialLayout(5);
+    for (const s of sectors) {
+      const rel = (((s.angle - startAngle) % 360) + 360) % 360;
+      expect(rel).toBeGreaterThanOrEqual(0);
+      expect(rel).toBeLessThanOrEqual(sweep);
+    }
+  });
+});
+
+describe("radialSelection", () => {
+  it("cancels on an empty list, invalid coords, or the dead zone", () => {
+    expect(radialSelection(100, 0, 0)).toBeNull();
+    expect(radialSelection(NaN, 10, 5)).toBeNull();
+    expect(radialSelection(10, Infinity, 5)).toBeNull();
+    expect(radialSelection(2, 2, 5)).toBeNull(); // within the ~34px dead zone
+  });
+  it("selects the single destination from any direction outside the dead zone", () => {
+    expect(radialSelection(...offsetAt(0), 1)).toBe(0);
+    expect(radialSelection(...offsetAt(123), 1)).toBe(0);
+    expect(radialSelection(1, 1, 1)).toBeNull(); // still cancels inside the dead zone
+  });
+  it("selects the sector a pointer's centre angle belongs to", () => {
+    for (const count of [2, 3, 4, 5, 6]) {
+      const { sectors } = radialLayout(count);
+      for (const s of sectors) {
+        expect(radialSelection(...offsetAt(s.angle), count)).toBe(s.index);
+      }
+    }
+  });
+  it("resolves either side of a sector boundary deterministically", () => {
+    const { startAngle, band } = radialLayout(5);
+    expect(radialSelection(...offsetAt(startAngle + band + 0.5), 5)).toBe(1); // just past → higher sector
+    expect(radialSelection(...offsetAt(startAngle + band - 0.5), 5)).toBe(0); // just before → lower sector
+  });
+  it("handles wraparound past 360 degrees", () => {
+    // Force a fan whose last sector centre wraps past 360° and confirm selection
+    // still resolves it (the default wedge stays below 360°, so pass opts).
+    const opts = { centerDir: 350, minSweep: 120, maxSweep: 120, perSector: 40 };
+    const { sectors } = radialLayout(3, opts);
+    const last = sectors[sectors.length - 1];
+    expect(last.angle).toBeGreaterThan(360);
+    expect(radialSelection(...offsetAt(last.angle % 360), 3, opts)).toBe(2);
+  });
+  it("cancels when the pointer falls outside the fan (never maps to a wrong route)", () => {
+    expect(radialSelection(...offsetAt(90), 5)).toBeNull(); // right
+    expect(radialSelection(...offsetAt(180), 5)).toBeNull(); // down (toward the dock)
+    expect(radialSelection(...offsetAt(135), 5)).toBeNull(); // down-right
+  });
+  it("clamps the exact far edge to the last valid sector", () => {
+    const { startAngle, sweep } = radialLayout(4);
+    const idx = radialSelection(...offsetAt(startAngle + sweep - 0.001), 4);
+    expect(idx).toBe(3);
+  });
+  it("works for two destinations", () => {
+    const { sectors } = radialLayout(2);
+    expect(radialSelection(...offsetAt(sectors[0].angle), 2)).toBe(0);
+    expect(radialSelection(...offsetAt(sectors[1].angle), 2)).toBe(1);
+    expect(radialSelection(...offsetAt(180), 2)).toBeNull();
+  });
+  it("adapts to the real per-pillar destination counts", () => {
+    // Growth has 6 destinations, community 5 — the wheel must size to each.
+    expect(radialLayout(orbDestinations("growth", new Set()).length).sectors).toHaveLength(6);
+    expect(radialLayout(orbDestinations("community", new Set()).length).sectors).toHaveLength(5);
+    // and when features hide some, the count (and wheel) shrink accordingly
+    const g = orbDestinations("growth", new Set<FeatureId>(["journal", "decision_lab"]));
+    expect(radialLayout(g.length).sectors).toHaveLength(4);
   });
 });
