@@ -14,7 +14,8 @@ import { VoiceLangProvider } from "@/components/voice-input";
 import { PageTransition } from "@/components/page-transition";
 import { hasAcceptedLegal } from "@/lib/server/legal";
 import { isProfileComplete } from "@/lib/domain/identity";
-import { isFeatureHidden } from "@/lib/server/features";
+import { isFeatureHidden, hiddenFeatures } from "@/lib/server/features";
+import { QuickOrb } from "@/components/quick-orb";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const storiesOn = !(await isFeatureHidden("stories").catch(() => true));
   const messagingOn = !(await isFeatureHidden("messaging").catch(() => true));
   const dmUnread = messagingOn ? await unreadDmCount(user.id).catch(() => 0) : 0;
+  const hiddenFeatureIds = Array.from(await hiddenFeatures().catch(() => new Set<never>()));
   return (
     <VoiceLangProvider lang={state.profile.language}>
     <div className="min-h-screen">
@@ -69,6 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <PageTransition>{children}</PageTransition>
         </div>
       </main>
+      <QuickOrb hidden={hiddenFeatureIds} />
     </div>
     </VoiceLangProvider>
   );
