@@ -1982,5 +1982,10 @@
   "Active races": "चालू रेस",
   "Tap to join": "जॉइन करने के लिए टैप करें",
   "No active races — start a friendly one from a friend's profile or a circle.": "कोई चालू रेस नहीं — किसी दोस्त की प्रोफ़ाइल या सर्कल से एक दोस्ताना रेस शुरू करें।",
-  "Quick access": "क्विक एक्सेस"
+  "Quick access": "क्विक एक्सेस",
+  "Your goals": "आपके लक्ष्य",
+  "Open": "खोलें",
+  "{0} friend request{1}": "{0} फ़्रेंड रिक्वेस्ट{1}",
+  "{0} live race{1}": "{0} लाइव रेस{1}",
+  "Recent": "हाल ही का"
 }

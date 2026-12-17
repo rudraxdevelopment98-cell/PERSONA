@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, Layers, Lightbulb, Mic, Leaf, PenLine, Settings, ShieldCheck, Sparkles, Target, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, GitBranch, Layers, Lightbulb, Mic, Leaf, PenLine, Settings, ShieldCheck, Sparkles, Target, UserPlus, Zap } from "lucide-react";
 import { BadgeIcon } from "@/components/badge-icon";
 import { BaselineGate } from "@/components/baseline-gate";
 import { SkillsDial } from "@/components/skills-dial";
@@ -11,6 +11,9 @@ import { PROGRAMME_LENGTH } from "@/lib/domain/programme";
 import { overallScore } from "@/lib/domain/scoring";
 import { ACHIEVEMENTS, getGamification } from "@/lib/server/gamification";
 import { getUserState, todaysFocus } from "@/lib/server/state";
+import { focusRanking, targetPreset } from "@/lib/domain/targets";
+import { DIMENSION_META } from "@/lib/domain/dimensions";
+import { pendingIncoming, myRaces, listNotifications } from "@/lib/server/social";
 import { GENRES, WORLDS, byId, seasonFor } from "@/lib/domain/variety";
 import { REST_WINDOW } from "@/lib/domain/programme";
 import { pickSponsor } from "@/lib/server/sponsors";
@@ -85,6 +88,24 @@ export default async function Dashboard() {
   const sponsor = (await isFeatureHidden("sponsors")) ? null : await pickSponsor(user.id, "dashboard", { language: state.profile.language, skill: focus.dimension, day: state.today });
   const storiesHidden = await isFeatureHidden("stories");
   const publicStories = storiesHidden ? [] : await discover(user.id, { tab: "trending", limit: 4 }).catch(() => []);
+
+  // --- Command-centre previews (all from existing, permission-safe data) ---
+  const [goalsHidden, racesHidden, requests, myRacesRows, notifs] = await Promise.all([
+    isFeatureHidden("goals"),
+    isFeatureHidden("races"),
+    pendingIncoming(user.id).catch(() => []),
+    myRaces(user.id).catch(() => []),
+    listNotifications(user.id).catch(() => []),
+  ]);
+  // Goals preview: pure, from already-loaded state — no extra query.
+  const targets = state.profile.skill_targets ?? null;
+  const currentByDim = Object.fromEntries(state.skills.map((s) => [s.dimension, s.current]));
+  const goalRows = !goalsHidden && targets ? focusRanking(targets, currentByDim).slice(0, 3) : [];
+  const presetName = targetPreset(state.profile.target_preset)?.name ?? null;
+  // Community preview: own pending friend requests + own live races (no private data).
+  const liveRaces = myRacesRows.filter((r) => Date.parse(r.ends_at) > Date.now());
+  // Recent notifications: the three most recent from the existing inbox feed.
+  const recentNotifs = notifs.slice(0, 3);
 
   // Series card: today's episode if built, otherwise a teaser of the next one.
   const lv = latest?.variety ?? null;
@@ -232,16 +253,84 @@ export default async function Dashboard() {
         <div className="mt-5 border-t border-line pt-5">
           <SkillsDial rows={state.skills} />
         </div>
-        {!(await isFeatureHidden("goals")) && (
-          <Link href="/goals" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3 transition hover:bg-primary-soft">
-            <span className="flex items-center gap-2.5">
-              <Target className="size-5 text-accent" />
-              <span className="text-sm font-bold text-ink">{t("Set your growth targets")}</span>
-            </span>
-            <ChevronRight className="size-5 text-muted" />
-          </Link>
-        )}
+        {!goalsHidden &&
+          (goalRows.length > 0 ? (
+            <div className="mt-4 border-t border-line pt-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <p className="flex items-center gap-2 text-sm font-bold text-ink">
+                  <Target className="size-4 text-accent" /> {t("Your goals")}{presetName ? ` · ${t(presetName)}` : ""}
+                </p>
+                <Link href="/goals" className="text-xs font-semibold text-primary">{t("Edit")}</Link>
+              </div>
+              <div className="space-y-2.5">
+                {goalRows.map((r) => (
+                  <div key={r.dimension}>
+                    <div className="mb-1 flex items-center justify-between text-xs">
+                      <span className="font-semibold">{t(DIMENSION_META[r.dimension].short)}</span>
+                      <span className="tabular-nums text-muted">{r.current}<span className="text-muted/60"> / {r.target}</span></span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-bg">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.round((r.current / Math.max(1, r.target)) * 100))}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Link href="/goals" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3 transition hover:bg-primary-soft">
+              <span className="flex items-center gap-2.5">
+                <Target className="size-5 text-accent" />
+                <span className="text-sm font-bold text-ink">{t("Set your growth targets")}</span>
+              </span>
+              <ChevronRight className="size-5 text-muted" />
+            </Link>
+          ))}
       </Card>
+
+      {(requests.length > 0 || (!racesHidden && liveRaces.length > 0)) && (
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-lg font-extrabold tracking-tight text-ink">{t("Community")}</h2>
+            <Link href="/friends" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">{t("Open")} <ChevronRight className="size-4" /></Link>
+          </div>
+          <Card className="divide-y divide-line">
+            {requests.length > 0 && (
+              <Link href="/friends?tab=friends" className="flex items-center gap-3 px-4 py-3 transition hover:bg-bg">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><UserPlus className="size-[18px]" /></span>
+                <span className="min-w-0 flex-1 text-sm font-semibold">{t("{0} friend request{1}", requests.length, requests.length === 1 ? "" : "s")}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted" />
+              </Link>
+            )}
+            {!racesHidden && liveRaces.length > 0 && (
+              <Link href="/friends?tab=races" className="flex items-center gap-3 px-4 py-3 transition hover:bg-bg">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun-soft text-lg">🏁</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold">{t("{0} live race{1}", liveRaces.length, liveRaces.length === 1 ? "" : "s")}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted" />
+              </Link>
+            )}
+          </Card>
+        </section>
+      )}
+
+      {recentNotifs.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-lg font-extrabold tracking-tight text-ink">{t("Recent")}</h2>
+            <Link href="/inbox" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">{t("See all")} <ChevronRight className="size-4" /></Link>
+          </div>
+          <Card className="divide-y divide-line">
+            {recentNotifs.map((n) => (
+              <Link key={n.id} href={n.payload.url || "/inbox"} className="flex items-start gap-3 px-4 py-3 transition hover:bg-bg">
+                <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-coral")} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">{t(n.payload.title)}</span>
+                  {n.payload.body && <span className="block truncate text-xs text-muted">{n.payload.body}</span>}
+                </span>
+              </Link>
+            ))}
+          </Card>
+        </section>
+      )}
 
       {!storiesHidden && (
         <section>
