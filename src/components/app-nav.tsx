@@ -10,42 +10,27 @@ import { LanguageMenu } from "./language-menu";
 import type { Language } from "@/lib/ai/prompts";
 import { ProgressRing, cx } from "./ui";
 import { useT } from "@/lib/i18n/client";
+import { PILLAR_ROUTES, pillarForPath, isActivePath, type Pillar } from "@/lib/domain/navigation";
 
 export type NavStats = { level: number; levelName: string; progress: number; toNext: number; xp: number; streak: number };
 
-type Tab = {
-  href: string;
-  label: string;
-  icon: typeof Home | null;
-  match: string[];
-  /** Stable key for the first-run tour spotlight anchor. */
-  tour: string;
-  /** When set, this pillar is only shown while that feature is enabled. */
-  feature?: "stories";
+/** Presentation for each pillar (icon, label, tour anchor). Route ownership and the
+ *  active-pillar resolution live in the shared navigation domain module, so the nav
+ *  shell and any future contextual navigator agree on which pillar a path belongs to.
+ *
+ *  The canonical five-pillar architecture is permanent and does NOT change based on
+ *  feature flags — a disabled feature only removes its own pillar (Stories), it never
+ *  swaps the whole layout. Home (/dashboard) already links to every Growth tool, so no
+ *  sub-page loses its entry point here. */
+const PILLAR_UI: Record<Pillar, { icon: typeof Home | null; label: string; tour: string }> = {
+  home: { icon: Home, label: "Home", tour: "home" },
+  growth: { icon: TrendingUp, label: "Growth", tour: "growth" },
+  stories: { icon: BookOpen, label: "Stories", tour: "stories" },
+  community: { icon: Users, label: "Community", tour: "community" },
+  persona: { icon: null, label: "My Persona", tour: "persona" },
 };
 
-/** Canonical five-pillar navigation. This is the product's permanent information
- *  architecture and does NOT change based on feature flags — a disabled feature
- *  only removes its own pillar (Stories), it never swaps the whole layout.
- *
- *  Each pillar currently lands on an existing route; dedicated hub landing pages
- *  for Home / Growth / Community are a later batch. Home (/dashboard) already
- *  links to every Growth tool, so no sub-page loses its entry point here. */
-const PILLARS: Tab[] = [
-  { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/welcome"], tour: "home" },
-  {
-    href: "/growth",
-    label: "Growth",
-    icon: TrendingUp,
-    match: ["/growth", "/today", "/practice", "/progress", "/goals", "/coach", "/calm", "/decision-lab", "/communication-lab", "/journal", "/programme", "/achievements"],
-    tour: "growth",
-  },
-  { href: "/stories", label: "Stories", icon: BookOpen, match: ["/stories"], tour: "stories", feature: "stories" },
-  { href: "/friends", label: "Community", icon: Users, match: ["/friends", "/circles", "/races", "/u"], tour: "community" },
-  { href: "/me", label: "My Persona", icon: null, match: ["/me", "/assessment", "/settings"], tour: "persona" },
-];
-
-const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+const isActive = isActivePath;
 
 /** Page names shown in the compact header on sub-pages (longest prefix wins). */
 const TITLE_MAP: [string, string][] = [
@@ -133,14 +118,6 @@ function Sheen({ radius }: { radius: string }) {
   );
 }
 
-/** Resolve the single active pillar href for a path, most-specific first (handles the
- *  overlap between e.g. /stories and /stories/new). */
-function resolveActive(tabs: Tab[], path: string): string | null {
-  const ranked = [...tabs].sort((a, b) => Math.max(...b.match.map((m) => m.length)) - Math.max(...a.match.map((m) => m.length)));
-  for (const t of ranked) if (t.match.some((m) => isActive(path, m))) return t.href;
-  return null;
-}
-
 function Avatar({ name, active, size = "size-7" }: { name: string; active: boolean; size?: string }) {
   return (
     <span
@@ -214,9 +191,9 @@ export function AppNav({
   const { scrolled } = useHeaderState();
   // Canonical five pillars, with the Stories pillar dropped while the feature is off
   // (its routes 404 via gateFeature anyway). The layout itself never reverts to legacy.
-  const tabs = PILLARS.filter((p) => !p.feature || stories);
+  const tabs = PILLAR_ROUTES.filter((p) => !p.feature || stories).map((p) => ({ id: p.id, href: p.href, ...PILLAR_UI[p.id] }));
   const homeHref = tabs[0].href;
-  const activeHref = resolveActive(tabs, path);
+  const activePillar = pillarForPath(path);
   const title = pageTitle(path);
   // Show the compact name only once the big in-page title has scrolled away.
   const showTitle = Boolean(title) && path !== homeHref && scrolled;
@@ -238,7 +215,7 @@ export function AppNav({
         </Link>
         <nav className="flex-1 space-y-1" aria-label={t("Main")}>
           {tabs.map((it) => {
-            const active = activeHref === it.href;
+            const active = activePillar === it.id;
             return (
               <Link
                 key={it.href}
@@ -395,7 +372,7 @@ export function AppNav({
           <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[1.75rem] bg-gradient-to-b from-white/12 to-transparent" />
           <Sheen radius="rounded-[1.75rem]" />
           {tabs.map((it) => {
-            const active = activeHref === it.href;
+            const active = activePillar === it.id;
             return (
               <Link
                 key={it.href}
