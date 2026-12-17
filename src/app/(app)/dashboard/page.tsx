@@ -4,7 +4,7 @@ import { BadgeIcon } from "@/components/badge-icon";
 import { BaselineGate } from "@/components/baseline-gate";
 import { SkillsDial } from "@/components/skills-dial";
 import { StoryCard } from "@/components/stories";
-import { discover } from "@/lib/server/stories";
+import { discover, pendingFollowerCount } from "@/lib/server/stories";
 import { isFeatureHidden } from "@/lib/server/features";
 import { Card, PageHeader, ProgressRing, cx } from "@/components/ui";
 import { PROGRAMME_LENGTH } from "@/lib/domain/programme";
@@ -13,7 +13,7 @@ import { ACHIEVEMENTS, getGamification } from "@/lib/server/gamification";
 import { getUserState, todaysFocus } from "@/lib/server/state";
 import { focusRanking, targetPreset } from "@/lib/domain/targets";
 import { DIMENSION_META } from "@/lib/domain/dimensions";
-import { pendingIncoming, myRaces, listNotifications } from "@/lib/server/social";
+import { myRaces, listNotifications } from "@/lib/server/social";
 import { GENRES, WORLDS, byId, seasonFor } from "@/lib/domain/variety";
 import { REST_WINDOW } from "@/lib/domain/programme";
 import { pickSponsor } from "@/lib/server/sponsors";
@@ -90,10 +90,11 @@ export default async function Dashboard() {
   const publicStories = storiesHidden ? [] : await discover(user.id, { tab: "trending", limit: 4 }).catch(() => []);
 
   // --- Command-centre previews (all from existing, permission-safe data) ---
-  const [goalsHidden, racesHidden, requests, myRacesRows, notifs] = await Promise.all([
+  const [goalsHidden, racesHidden, discoverHidden, followRequests, myRacesRows, notifs] = await Promise.all([
     isFeatureHidden("goals"),
     isFeatureHidden("races"),
-    pendingIncoming(user.id).catch(() => []),
+    isFeatureHidden("discover"),
+    pendingFollowerCount(user.id).catch(() => 0),
     myRaces(user.id).catch(() => []),
     listNotifications(user.id).catch(() => []),
   ]);
@@ -102,7 +103,9 @@ export default async function Dashboard() {
   const currentByDim = Object.fromEntries(state.skills.map((s) => [s.dimension, s.current]));
   const goalRows = !goalsHidden && targets ? focusRanking(targets, currentByDim).slice(0, 3) : [];
   const presetName = targetPreset(state.profile.target_preset)?.name ?? null;
-  // Community preview: own pending friend requests + own live races (no private data).
+  // Community preview: own pending follow requests (the active request system) + own
+  // live races. Both are the viewer's own data; follow requests reuse the same count as
+  // the Friends "Requests" chip and the /follow-requests inbox.
   const liveRaces = myRacesRows.filter((r) => Date.parse(r.ends_at) > Date.now());
   // Recent notifications: the three most recent from the existing inbox feed.
   const recentNotifs = notifs.slice(0, 3);
@@ -287,17 +290,17 @@ export default async function Dashboard() {
           ))}
       </Card>
 
-      {(requests.length > 0 || (!racesHidden && liveRaces.length > 0)) && (
+      {((!discoverHidden && followRequests > 0) || (!racesHidden && liveRaces.length > 0)) && (
         <section>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-lg font-extrabold tracking-tight text-ink">{t("Community")}</h2>
             <Link href="/friends" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">{t("Open")} <ChevronRight className="size-4" /></Link>
           </div>
           <Card className="divide-y divide-line">
-            {requests.length > 0 && (
-              <Link href="/friends?tab=friends" className="flex items-center gap-3 px-4 py-3 transition hover:bg-bg">
+            {!discoverHidden && followRequests > 0 && (
+              <Link href="/follow-requests" className="flex items-center gap-3 px-4 py-3 transition hover:bg-bg">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><UserPlus className="size-[18px]" /></span>
-                <span className="min-w-0 flex-1 text-sm font-semibold">{t("{0} friend request{1}", requests.length, requests.length === 1 ? "" : "s")}</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold">{t("{0} follow request{1}", followRequests, followRequests === 1 ? "" : "s")}</span>
                 <ChevronRight className="size-4 shrink-0 text-muted" />
               </Link>
             )}

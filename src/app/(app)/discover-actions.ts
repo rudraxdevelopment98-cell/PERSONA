@@ -35,20 +35,12 @@ export async function searchUsersAction(query: string): Promise<Result<{ results
   return run(async (uid) => ({ results: typeof query === "string" ? await discover.searchUsers(uid, query) : [] }));
 }
 
-export async function sendRequestAction(otherId: string) {
-  return run((uid) => social.sendFriendRequest(uid, String(otherId)), ["/friends"]);
-}
-
+// The friend-request *creation* UI was retired (follows are the active request
+// system). `respondRequestAction` is kept so any historical pending friendship
+// still has a safe accept/decline path in the Friends inbox (PendingRequests).
 export async function respondRequestAction(otherId: string, accept: boolean) {
   return run(async (uid) => {
     await social.respondRequest(uid, String(otherId), Boolean(accept));
     return {};
   }, ["/friends", "/inbox"]);
-}
-
-export async function cancelRequestAction(otherId: string) {
-  return run(async (uid) => {
-    await social.cancelRequest(uid, String(otherId));
-    return {};
-  }, ["/friends"]);
 }

@@ -1,55 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, Search, UserPlus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { FaceAvatar } from "./moments";
 import { FollowButton } from "./stories";
-import { Button, Spinner, cx } from "./ui";
+import { Spinner } from "./ui";
 import { useT } from "@/lib/i18n/client";
-import { haptic } from "./motion";
 import type { PersonResult } from "@/lib/server/discover";
-import type { FriendState } from "@/lib/server/social";
-import { cancelRequestAction, respondRequestAction, searchUsersAction, sendRequestAction } from "@/app/(app)/discover-actions";
-
-/** A connect / requested / accept button that reflects the relationship. */
-export function ConnectButton({ otherId, state: initial, compact }: { otherId: string; state: FriendState; compact?: boolean }) {
-  const t = useT();
-  const [state, setState] = useState<FriendState>(initial);
-  const [pending, start] = useTransition();
-  const act = (fn: () => Promise<{ error?: string }>, next: FriendState) => {
-    haptic();
-    start(async () => {
-      const r = await fn();
-      if (!r?.error) setState(next);
-    });
-  };
-
-  if (state === "self" || state === "blocked") return null;
-  if (state === "friends") return <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent"><Check className="size-4" /> {t("Friends")}</span>;
-  if (state === "pending_out")
-    return (
-      <Button variant="secondary" className={cx(compact && "h-8 px-3")} disabled={pending} onClick={() => act(() => cancelRequestAction(otherId), "none")}>
-        {pending ? <Spinner /> : t("Requested")}
-      </Button>
-    );
-  if (state === "pending_in")
-    return (
-      <div className="flex items-center gap-1.5">
-        <Button className={cx(compact && "h-8 px-3")} disabled={pending} onClick={() => act(() => respondRequestAction(otherId, true), "friends")}>
-          {pending ? <Spinner /> : t("Accept")}
-        </Button>
-        <button type="button" aria-label={t("Decline")} disabled={pending} onClick={() => act(() => respondRequestAction(otherId, false), "none")} className="rounded-lg p-1.5 text-muted hover:bg-bg">
-          <X className="size-4" />
-        </button>
-      </div>
-    );
-  return (
-    <Button variant="secondary" className={cx(compact && "h-8 px-3")} disabled={pending} onClick={() => act(() => sendRequestAction(otherId), "pending_out")}>
-      {pending ? <Spinner /> : <><UserPlus className="size-4" /> {t("Add")}</>}
-    </Button>
-  );
-}
+import { searchUsersAction } from "@/app/(app)/discover-actions";
 
 export function PersonRow({ p }: { p: PersonResult }) {
   const t = useT();

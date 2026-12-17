@@ -884,27 +884,12 @@ export async function friendState(viewer: string, other: string): Promise<Friend
   return "none";
 }
 
-/** Sends a friend request (or accepts instantly if the other person already requested you). */
-export async function sendFriendRequest(from: string, to: string): Promise<{ state: FriendState }> {
-  if (from === to) throw new SocialError("You can't add yourself.");
-  const [lo, hi] = pair(from, to);
-  const [existing] = await q<{ status: string; requested_by: string | null }>(
-    "select status, requested_by from public.friendships where user_low = $1 and user_high = $2",
-    [lo, hi],
-  );
-  if (existing?.status === "accepted") return { state: "friends" };
-  if (existing?.status === "blocked") throw new SocialError("You can't send a request to this person.");
-  if (existing?.status === "pending") {
-    if (existing.requested_by === from) return { state: "pending_out" };
-    // They already requested you → accept it.
-    await q("update public.friendships set status = 'accepted', requested_by = null, updated_at = now() where user_low = $1 and user_high = $2", [lo, hi]);
-    await notifyIn(to, "friend_accepted", { title: ["invite.accepted", await nameOf(from)], body: ["invite.body"], url: "/friends" });
-    return { state: "friends" };
-  }
-  await q("insert into public.friendships (user_low, user_high, status, requested_by) values ($1, $2, 'pending', $3)", [lo, hi, from]);
-  await notifyIn(to, "friend_request", { title: ["friend.request", await nameOf(from)], body: ["friend.requestBody"], url: "/inbox" });
-  return { state: "pending_out" };
-}
+// The symmetric friend-request *creation* flow (sendFriendRequest) and its
+// cancellation (cancelRequest) were retired: following is the active connection
+// request system, and accepted friendships still come from circle/friend invites.
+// `respondRequest` + `pendingIncoming` remain so any historical pending friendship
+// record keeps a safe accept/decline path in the Friends inbox. No new 'pending'
+// friendships are created from here; the table columns are left untouched.
 
 /** Accepts or declines an incoming request from `other`. */
 export async function respondRequest(userId: string, other: string, accept: boolean): Promise<void> {
@@ -920,12 +905,6 @@ export async function respondRequest(userId: string, other: string, accept: bool
   } else {
     await q("delete from public.friendships where user_low = $1 and user_high = $2 and status = 'pending'", [lo, hi]);
   }
-}
-
-/** Cancels a request the viewer sent. */
-export async function cancelRequest(userId: string, other: string): Promise<void> {
-  const [lo, hi] = pair(userId, other);
-  await q("delete from public.friendships where user_low = $1 and user_high = $2 and status = 'pending' and requested_by = $3", [lo, hi, userId]);
 }
 
 /** Incoming friend requests waiting for the user. */
